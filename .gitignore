@@ -202,3 +202,6 @@ security/keys/*.key
 *.pre-final
 *.pre-auth-tpm
 *.pre-hardening
+build_root/
+initramfs_root/
+*.cpio.gz
