@@ -205,3 +205,6 @@ security/keys/*.key
 build_root/
 initramfs_root/
 *.cpio.gz
+
+!security/build/
+!security/build/**
