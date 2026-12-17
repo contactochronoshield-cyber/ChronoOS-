@@ -1,3 +1,67 @@
+<!-- CHRONOOS-INTERNATIONAL-README -->
+<div align="center">
+
+# ChronoOS
+
+### Secure Infrastructure · Connected Systems · Digital Sovereignty
+
+**Open-source infrastructure engineering by Chrono Shield Networks.**
+
+Building technology for secure systems, telecommunications, networking, edge computing and digital sovereignty.
+
+[![Stars](https://img.shields.io/github/stars/contactochronoshield-cyber/ChronoOS-?style=for-the-badge&logo=github)](https://github.com/contactochronoshield-cyber/ChronoOS-/stargazers)
+[![Forks](https://img.shields.io/github/forks/contactochronoshield-cyber/ChronoOS-?style=for-the-badge&logo=git)](https://github.com/contactochronoshield-cyber/ChronoOS-/forks)
+[![Issues](https://img.shields.io/github/issues/contactochronoshield-cyber/ChronoOS-?style=for-the-badge)](https://github.com/contactochronoshield-cyber/ChronoOS-/issues)
+[![Last Commit](https://img.shields.io/github/last-commit/contactochronoshield-cyber/ChronoOS-?style=for-the-badge)](https://github.com/contactochronoshield-cyber/ChronoOS-/commits/main)
+
+[Website](https://chronoshieldnetworks.com) ·
+[GitHub](https://github.com/contactochronoshield-cyber) ·
+[Issues](https://github.com/contactochronoshield-cyber/ChronoOS-/issues) ·
+[Contributors](https://github.com/contactochronoshield-cyber/ChronoOS-/graphs/contributors)
+
+</div>
+
+---
+
+## What is ChronoOS?
+
+ChronoOS is an open-source infrastructure software project focused on secure system engineering, network infrastructure, telecommunications, edge computing, hardware security and digital sovereignty.
+
+Developed by Chrono Shield Networks, the project brings together system-level utilities and engineering components for connected, resilient and manageable digital environments.
+
+## Engineering focus
+
+- **Operating infrastructure:** system-level tools and components.
+- **Cybersecurity:** integrity, authentication and hardware-oriented protection.
+- **Networking:** network infrastructure and telecommunications.
+- **Edge computing:** distributed and connected environments.
+- **IoT and hardware:** device-oriented infrastructure and tooling.
+- **Digital sovereignty:** greater control over technological infrastructure.
+
+## Open-source project activity
+
+Follow the real-time development of ChronoOS:
+
+| Metric | GitHub |
+|---|---|
+| Stars | [View stargazers](https://github.com/contactochronoshield-cyber/ChronoOS-/stargazers) |
+| Forks | [View forks](https://github.com/contactochronoshield-cyber/ChronoOS-/forks) |
+| Contributors | [View contributors](https://github.com/contactochronoshield-cyber/ChronoOS-/graphs/contributors) |
+| Commit activity | [View development](https://github.com/contactochronoshield-cyber/ChronoOS-/graphs/commit-activity) |
+| Releases | [View releases](https://github.com/contactochronoshield-cyber/ChronoOS-/releases) |
+
+## Join the project
+
+We welcome developers, systems engineers, cybersecurity researchers and open-source contributors interested in infrastructure, networking, telecommunications and edge computing.
+
+Explore the source code, review open issues and contribute improvements.
+
+**Project website:** https://chronoshieldnetworks.com
+
+**Organization:** https://github.com/contactochronoshield-cyber
+
+---
+
 # ChronoOS
 ### Independent operating-system and sovereign infrastructure project
 
