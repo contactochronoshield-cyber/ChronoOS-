@@ -15,6 +15,21 @@ Su ecosistema integra componentes de ciberseguridad, sistemas, conectividad,
 análisis de eventos, IoT y computación de borde. La documentación de cada módulo
 guía su evaluación e integración.
 
+## Qué puedes hacer con ChronoOS 1.3
+
+Desde una sola línea de comandos (`chrono`):
+
+- **Diagnosticar:** `doctor`, `status`, `caps`
+- **Registrar y sincronizar:** `event`, `logs`, `queue`, `sync`
+- **Administrar:** `daemon`, `server`, `node`, `update`
+- **Vista de flota (adelanto de 1.4):** `fleet`
+
+Verificado el 16 de diciembre de 2026 en Termux: pasan las pruebas
+de CLI y cola offline (fases 1-3), las de fase 4 y `make test`.
+No todos los comandos se han probado en un despliegue real.
+
+El uso requiere autorización escrita previa (ver sección 10).
+
 ## 1. Componentes del proyecto
 
 - **Núcleo y herramientas del sistema:** componentes de infraestructura y
