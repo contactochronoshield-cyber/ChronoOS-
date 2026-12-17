@@ -1,172 +1,108 @@
 # ChronoOS
-## Infraestructura de ciberseguridad, telecomunicaciones y computación soberana
+### Independent operating-system and sovereign infrastructure project
 
-ChronoOS es un proyecto del ecosistema Chrono Shield que reúne componentes
-de software para seguridad, registro de eventos, conectividad, IoT,
-infraestructura de borde y herramientas de desarrollo.
+ChronoOS is an operating-system and infrastructure project developed by
+**Chrono Shield Systems**, bringing together system software, cybersecurity,
+event integrity, networking, IoT, edge computing, and developer tools.
 
-**Organización:** Chrono Shield Systems  
-**Infraestructura y telecomunicaciones:** Chrono Shield Networks  
-**Licencias y autorizaciones:** contactochronoshield@gmail.com
+**Chrono Shield Systems** — technology organization
+**Chrono Shield Networks** — infrastructure and telecommunications
 
-ChronoOS está listo para que desarrolladores, equipos técnicos y organizaciones
-conozcan sus capacidades, ejecuten sus demostraciones y evalúen sus herramientas.
-Su ecosistema integra componentes de ciberseguridad, sistemas, conectividad,
-análisis de eventos, IoT y computación de borde. La documentación de cada módulo
-guía su evaluación e integración.
+ChronoOS is open for independent technical evaluation. Developers, researchers,
+and companies can download and test the publicly available code and evaluation
+images **without requesting prior authorization**.
 
-## Qué puedes hacer con ChronoOS 1.3
+[Source code](https://github.com/contactochronoshield-cyber/ChronoOS-) ·
+[Issues](https://github.com/contactochronoshield-cyber/ChronoOS-/issues) ·
+[Discussions](https://github.com/contactochronoshield-cyber/ChronoOS-/discussions)
 
-Desde una sola línea de comandos (`chrono`):
+## Project overview
 
-- **Diagnosticar:** `doctor`, `status`, `caps`
-- **Registrar y sincronizar:** `event`, `logs`, `queue`, `sync`
-- **Administrar:** `daemon`, `server`, `node`, `update`
-- **Vista de flota (adelanto de 1.4):** `fleet`
+ChronoOS brings together the following technology areas:
 
-Verificado el 16 de diciembre de 2026 en Termux: pasan las pruebas
-de CLI y cola offline (fases 1-3), las de fase 4 y `make test`.
-No todos los comandos se han probado en un despliegue real.
+- System initialization, core utilities, and diagnostics.
+- Chrono Ledger event records with hash chaining.
+- Sentinel monitoring, event analysis, and security tooling.
+- Chrono IoT Engine and device-event processing.
+- Chrono CAN Guard for simulated CAN traffic and anomaly scenarios.
+- ChronoOS 1.3 command-line tools, persistent event queue, signed-batch
+  receiver, node identity, and update-verification workflows.
+- Chrononet, edge, sensor, and connectivity-related components.
+- Chrono CI Healer for diagnosing selected CI failures.
 
-El uso requiere autorización escrita previa (ver sección 10).
+The repository contains multiple components and execution environments. Use
+the instructions below to build and evaluate the parts relevant to your work.
 
-## 1. Componentes del proyecto
+## Build and test
 
-- **Núcleo y herramientas del sistema:** componentes de infraestructura y
-  diagnóstico.
-- **Chrono Ledger:** registro de eventos con encadenamiento de hashes para
-  ayudar a detectar alteraciones.
-- **Sentinel:** herramientas de supervisión, análisis de eventos e indicadores
-  de seguridad; las capacidades dependen de cada módulo.
-- **Chrono IoT Engine:** procesamiento de eventos relacionados con dispositivos.
-- **Chrono CAN Guard:** análisis y demostración de escenarios CAN simulados.
-- **ChronoOS 1.3:** CLI, cola persistente de eventos, receptor de lotes firmados,
-  identidad de nodos y verificación de actualizaciones.
-- **Chrono CI Healer:** diagnóstico de ciertos errores de integración continua
-  mediante registros y una acción reutilizable de GitHub.
-- **Chrononet y edge:** carpetas relacionadas con conectividad, dispositivos,
-  sensores y computación de borde.
+Requirements: Bash, GNU Make, GCC, Python 3, and OpenSSL development headers
+for components that link against libcrypto.
 
-Consulta la documentación de cada componente para conocer su estado real,
-requisitos y limitaciones.
-
-## 2. Compilación y pruebas
-
-Desde la raíz del repositorio:
+From the repository root:
 
 ```bash
 make build
 make check
+make security
+make integration
 make test
 ```
 
-Estos comandos ejecutan únicamente los objetivos y pruebas definidos en el
-Makefile; no certifican todos los componentes ni todas las plataformas.
-
-Para comprobar el ledger, si está compilado:
+ChronoOS 1.3 Python tests:
 
 ```bash
-./bin/chrono-ledger verify
+python3 chronoos-1.3/tests_cli.py
+python3 chronoos-1.3/tests_phase4.py
 ```
 
-Conserva los registros y revisa cualquier error. Una verificación correcta
-no equivale a una auditoría de seguridad completa.
+A successful test run applies only to the tests that actually ran and the
+environment in which they ran. It is not a certification or a complete
+security audit.
 
-## 3. Demo: Chrono CAN Guard
+## Run component evaluations
 
-Ejecuta desde la raíz del repositorio:
+### Chrono CAN Guard
 
 ```bash
 make build
 ./bin/chrono-can-guard demo
 ```
 
-La demostración presenta tráfico y anomalías simuladas, y puede registrar
-eventos en el ledger según la implementación actual.
+This runs the available simulated CAN scenario. It does not transmit frames to
+a real vehicle or establish automotive safety certification.
 
-**Importante:** la demo no transmite tramas a un vehículo real. No demuestra
-compatibilidad universal ni certifica seguridad automotriz.
-
-## 4. Demo: Chrono IoT Engine
-
-Ejecuta desde la raíz:
+### Chrono IoT Engine
 
 ```bash
 make build
 ./bin/chrono-iot-demo
 ```
 
-El script está destinado a mostrar un escenario de demostración del motor IoT.
-Revisa su salida y el código del script para confirmar exactamente qué datos
-procesa en la versión instalada.
+Review the script and its output to understand the scenario and data being
+processed. Simulated input does not establish that physical sensors are
+connected or that a field deployment has been validated.
 
-Los datos simulados no prueban que existan sensores físicos conectados ni
-validan una instalación real.
+### ChronoOS 1.3 on Termux
 
-## 5. Evaluación en un laboratorio o en el hogar
-
-La evaluación doméstica o en un laboratorio interno solo está permitida cuando
-Chrono Shield Networks haya otorgado previamente autorización escrita.
-
-Para una evaluación autorizada:
-
-1. Identifica el módulo y revisa su documentación.
-2. Usa datos ficticios y un entorno aislado.
-3. Ejecuta las demos y pruebas disponibles.
-4. Conserva los registros y documenta los errores.
-5. No conectes sistemas críticos sin una evaluación específica de seguridad.
-6. No expongas servicios de red a redes no confiables.
-
-El acceso público al repositorio no concede autorización para utilizarlo.
-
-## 6. Producción y uso institucional
-
-Todo despliegue empresarial, institucional o de producción requiere autorización
-de Chrono Shield Networks y los acuerdos contractuales aplicables.
-
-Antes de un despliegue se debe evaluar:
-
-- Auditoría de seguridad y dependencias.
-- Control de acceso y modelo de amenazas.
-- Cifrado del transporte de red.
-- Protección, almacenamiento y rotación de claves.
-- Copias de seguridad, recuperación y retención de registros.
-- Pruebas de carga, fallos y actualizaciones.
-- Compatibilidad con el hardware y el sistema operativo de destino.
-- Requisitos regulatorios y contractuales.
-
-Las firmas digitales ayudan a comprobar autenticidad e integridad, pero no
-cifran por sí solas el tráfico. No se debe afirmar que el proyecto está
-certificado o listo para producción sin evidencias que lo acrediten.
-
-## 7. ChronoOS 1.3 en Termux
-
-Esta guía corresponde al módulo `chronoos-1.3`; no instala un sistema operativo
-completo ni otorga control ilimitado sobre Android.
-
-Instala los requisitos documentados:
+This is the ChronoOS 1.3 command-line environment running within Android
+Termux; it is not a replacement for Android's operating system.
 
 ```bash
 pkg update
 pkg install python python-cryptography
-```
-
-Desde la raíz del repositorio:
-
-```bash
 chmod +x chronoos-1.3/chrono
 mkdir -p ~/bin
 ln -sf "$PWD/chronoos-1.3/chrono" ~/bin/chrono
 ```
 
-Si `~/bin` no está en PATH:
+If `~/bin` is not in `PATH`:
 
 ```bash
 echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Comprueba la instalación:
+Check the installation:
 
 ```bash
 chrono --help
@@ -175,12 +111,12 @@ chrono status
 chrono caps
 ```
 
-Comandos documentados para explorar sus funciones:
+Other available commands include:
 
 ```bash
 chrono queue
 chrono logs
-chrono event KIND "mensaje"
+chrono event KIND "message"
 chrono daemon start
 chrono daemon status
 chrono daemon stop
@@ -189,55 +125,88 @@ chrono server run
 chrono server list
 ```
 
-Consulta `chronoos-1.3/README.md` antes de ejecutar operaciones de servidor,
-enrolamiento, revocación o actualización. Protege las claves privadas y usa
-transporte cifrado y controles de acceso apropiados.
+Review `chronoos-1.3/README.md` before server, enrollment, revocation, or
+update operations. Protect private keys and use encrypted transport and
+appropriate access controls.
 
-## 8. Pruebas de ChronoOS 1.3
+## ARM64 system image
+
+The repository may include an ARM64 initramfs image under `boot/`. Check the
+repository's `boot/` directory for the exact image filename and accompanying
+checksums. A test image should be run in an isolated QEMU virtual machine.
+
+Example QEMU invocation (adjust the kernel and image paths to the files
+provided by the checked-out revision):
 
 ```bash
-python3 chronoos-1.3/tests_cli.py
-python3 chronoos-1.3/tests_phase4.py
+qemu-system-aarch64 \
+  -machine virt -cpu cortex-a57 -m 1024 \
+  -nographic \
+  -kernel PATH_TO_KERNEL_IMAGE \
+  -initrd PATH_TO_CHRONOOS_INITRAMFS
 ```
 
-Una prueba satisfactoria cubre solamente los casos que se ejecutan.
+An initramfs boot in QEMU demonstrates boot-path execution in that virtual
+configuration. It does not by itself establish hardware compatibility,
+production readiness, or validation of every subsystem.
 
-## 9. Documentación adicional
+## Open evaluation — no permission request required
+
+**Developers, researchers, students, and companies are welcome to test the
+publicly available ChronoOS materials. No registration, invitation, or prior
+written authorization is required for evaluation within the scope of
+[EVALUATION-LICENSE.md](EVALUATION-LICENSE.md).**
+
+You can:
+
+1. Clone or download the public repository.
+2. Build the components supported by your environment.
+3. Run the documented tests and isolated evaluations.
+4. Open an issue with reproducible findings.
+5. Submit a pull request with proposed documentation or code changes.
+
+Use test data and isolated environments. Do not connect experimental builds to
+production, safety-critical, vehicle, medical, or other critical systems.
+
+## Contributing
+
+We welcome reproducible bug reports, test results, documentation improvements,
+architecture discussions, and code contributions.
+
+- [Open an issue](https://github.com/contactochronoshield-cyber/ChronoOS-/issues)
+- [Start a discussion](https://github.com/contactochronoshield-cyber/ChronoOS-/discussions)
+- [Submit a pull request](https://github.com/contactochronoshield-cyber/ChronoOS-/pulls)
+
+Never include passwords, tokens, private keys, personal data, or confidential
+customer information in issues or pull requests. See [SECURITY.md](SECURITY.md)
+if present, or report suspected vulnerabilities privately to
+contactochronoshield@gmail.com.
+
+## Documentation
 
 - `chronoos-1.3/README.md`
 - `chronoos-1.3/SECURITY-AND-READINESS.md`
 - `platforms/termux/README.md`
 - `sentinel/README.md`
 - `chrono-ci-healer/README.md`
-- `IMPLEMENTATION_STATUS.md`, si está presente
 
-Termux es un entorno de ejecución dentro de Android, no una validación
-del sistema completo en hardware de producción.
+## Project status
 
-## 10. Licencia propietaria y autorización obligatoria
+ChronoOS is an actively developed software project. Capabilities vary by
+component, platform, and test coverage. Consult the source, component
+documentation, and test results when evaluating a specific feature.
 
-ChronoOS está sujeto a los términos de la licencia propietaria del archivo
-`LICENSE`. El código, la documentación y los activos cubiertos por ella son
-propiedad de Chrono Shield Networks, conforme a dicha licencia.
+## License
 
-**La publicación del repositorio en GitHub no concede una licencia general
-de uso.** Según los términos de `LICENSE`, el uso personal o comercial,
-la copia, modificación, creación de derivados, distribución e ingeniería
-inversa requieren autorización previa y escrita.
+The source and project assets remain proprietary to Chrono Shield Networks,
+subject to the public evaluation permission in
+[EVALUATION-LICENSE.md](EVALUATION-LICENSE.md). Evaluation is permitted
+without prior authorization; commercial deployment, redistribution, and
+derivative distribution require a separate written agreement.
 
-Por tanto, las pruebas personales, las demos y el uso interno en el hogar
-también requieren autorización escrita previa. Los despliegues de producción
-requieren además los acuerdos contractuales aplicables.
+---
 
-Solicita autorización en:
+**ChronoOS — Building independent infrastructure for a more connected and
+resilient world.**
 
-**contactochronoshield@gmail.com**
-
-No interpretes la disponibilidad pública del código como una licencia de
-software libre ni como permiso automático para reutilizarlo.
-
-## 11. Estado del proyecto
-
-ChronoOS continúa en desarrollo. Los componentes deben evaluarse de forma
-individual según su implementación, pruebas, documentación, compatibilidad
-y madurez. Las demos no sustituyen una auditoría ni una autorización de uso.
+Developed by **Chrono Shield Systems**.

@@ -1,24 +1,20 @@
-CHRONO SHIELD NETWORKS - LICENCIA PROPIETARIA
+CHRONO SHIELD NETWORKS — PROPRIETARY SOFTWARE LICENSE
+Copyright (c) 2026 Chrono Shield Networks (CSN). All rights reserved.
 
-Copyright (c) 2026 Chrono Shield Networks (CSN). Todos los derechos reservados.
+Except for the limited public evaluation permission expressly granted in
+EVALUATION-LICENSE.md, this software, its source code, documentation, and
+associated assets remain the exclusive property of Chrono Shield Networks.
 
-Este software, incluyendo todo su codigo fuente, documentacion, y activos
-asociados (en adelante "el Software"), es propiedad exclusiva de Chrono
-Shield Networks.
+The public evaluation permission allows anyone to download, install, execute,
+inspect, test, benchmark, and evaluate publicly available ChronoOS materials
+for personal, educational, research, and internal technical-evaluation
+purposes without prior written authorization.
 
-QUEDA ESTRICTAMENTE PROHIBIDO, sin autorizacion escrita previa de CSN:
-- Usar el Software, en todo o en parte, con fines comerciales o personales
-- Copiar, modificar, o crear trabajos derivados del Software
-- Distribuir, sublicenciar, vender, o transferir el Software a terceros
-- Realizar ingenieria inversa del Software
-- Desplegar el Software en produccion fuera de acuerdos contractuales con CSN
+No general permission is granted to commercially deploy, sell, sublicense,
+redistribute, publish modified versions, or create and distribute derivative
+works. Such activities require a separate written agreement with Chrono Shield
+Networks.
 
-El acceso a este repositorio no constituye una licencia de uso. El acceso
-es unicamente para fines de desarrollo autorizado por CSN.
-
-Cualquier uso no autorizado constituye una violacion de derechos de autor
-y podra ser perseguido segun la legislacion aplicable en Colombia y
-tratados internacionales de propiedad intelectual.
-
-Para consultas de licenciamiento comercial, contactar:
-contactochronoshield@gmail.com
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. See EVALUATION-LICENSE.md for the complete scope and conditions of
+public evaluation.
