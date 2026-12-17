@@ -16,7 +16,7 @@ Isolated module with phases 1-4 of the 1.3 roadmap. Verified on Android/Termux (
 - Bootable image / own distribution (phase 5)
 - Industrial and HPC profiles (phase 6)
 - Booting from an applied update (it is staged in ~/.chronoos/releases/)
-- Transport encryption in the receiver (plain HTTP: use WireGuard/mesh or add TLS)
+- Receiver TLS 1.2+ with SPKI SHA-256 certificate pinning; plain HTTP is restricted to localhost.
 - Validated support on Windows, macOS, iOS or industrial hardware
 
 ## Install (Termux)
@@ -44,7 +44,7 @@ Needs Python 3.8+. Only ChronoD, the receiver and updates need `cryptography`.
     chrono update apply PACKAGE.tar.gz
     chrono update rollback
 
-The node points to the receiver via ~/.chronoos/config.json: {"sync_url": "http://host:8787/"}
+The node points to the TLS receiver via ~/.chronoos/config.json: {"sync_url": "https://host:8787/", "server_pin": "<SPKI SHA-256 pin>"}. Initialize the server certificate with `chrono server init-tls` and start it with `chrono server run --tls --host 0.0.0.0`.
 
 ## Security model
 
