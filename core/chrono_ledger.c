@@ -213,10 +213,8 @@ static int get_last_hash(FILE *file, char output[HASH_STR_LEN])
         char *previous_marker = strstr(line, ",\"previous_hash\":\"");
 
         if (hash_marker == NULL || previous_marker == NULL ||
-            previous_marker >= hash_marker || hash_marker == line ||
-            hash_marker[-1] != '}') {
-            fprintf(stderr,
-                    "[chrono-ledger] Registro malformado; append bloqueado.\n");
+            previous_marker >= hash_marker || hash_marker == line) {
+            fprintf(stderr, "[chrono-ledger] Registro malformado; append bloqueado.\n");
             return -1;
         }
 
@@ -226,8 +224,7 @@ static int get_last_hash(FILE *file, char output[HASH_STR_LEN])
         if (strlen(hash_value) != HASH_LEN + 2U ||
             hash_value[HASH_LEN] != '"' ||
             hash_value[HASH_LEN + 1U] != '}') {
-            fprintf(stderr,
-                    "[chrono-ledger] Campo hash invalido; append bloqueado.\n");
+            fprintf(stderr, "[chrono-ledger] Campo hash invalido; append bloqueado.\n");
             return -1;
         }
 
@@ -236,20 +233,16 @@ static int get_last_hash(FILE *file, char output[HASH_STR_LEN])
 
         for (size_t i = 0U; i < HASH_LEN; ++i) {
             char c = stored_hash[i];
-            if (!((c >= '0' && c <= '9') ||
-                  (c >= 'a' && c <= 'f'))) {
-                fprintf(stderr,
-                        "[chrono-ledger] Hash no valido; append bloqueado.\n");
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+                fprintf(stderr, "[chrono-ledger] Hash no valido; append bloqueado.\n");
                 return -1;
             }
         }
 
         char *previous_value = previous_marker + 18;
-
         if (strlen(previous_value) < HASH_LEN + 1U ||
             previous_value[HASH_LEN] != '"') {
-            fprintf(stderr,
-                    "[chrono-ledger] Enlace anterior invalido; append bloqueado.\n");
+            fprintf(stderr, "[chrono-ledger] Enlace anterior invalido; append bloqueado.\n");
             return -1;
         }
 
@@ -258,20 +251,25 @@ static int get_last_hash(FILE *file, char output[HASH_STR_LEN])
         recorded_previous[HASH_LEN] = '\0';
 
         if (strcmp(recorded_previous, output) != 0) {
-            fprintf(stderr,
-                    "[chrono-ledger] Cadena rota; append bloqueado.\n");
+            fprintf(stderr, "[chrono-ledger] Cadena rota; append bloqueado.\n");
             return -1;
         }
 
-        /* Hash the exact canonical JSON prefix used by the writer. */
+        int legacy_record = (hash_marker[-1] == '}');
         *hash_marker = '\0';
 
-        char calculated_hash[HASH_STR_LEN];
+        char hash_input[MAX_LINE];
+        int hash_written = snprintf(
+            hash_input, sizeof(hash_input), "%s%s",
+            line, legacy_record ? "" : "}"
+        );
 
-        if (sha256_hex(line, calculated_hash) != 0 ||
+        char calculated_hash[HASH_STR_LEN];
+        if (hash_written < 0 ||
+            (size_t)hash_written >= sizeof(hash_input) ||
+            sha256_hex(hash_input, calculated_hash) != 0 ||
             strcmp(calculated_hash, stored_hash) != 0) {
-            fprintf(stderr,
-                    "[chrono-ledger] Hash alterado; append bloqueado.\n");
+            fprintf(stderr, "[chrono-ledger] Hash alterado; append bloqueado.\n");
             return -1;
         }
 
@@ -407,9 +405,18 @@ static int chrono_ledger_append(
         return 10;
     }
 
+    size_t record_len = strlen(record);
+    if (record_len < 2U || record[record_len - 1U] != '}') {
+        fprintf(stderr, "[chrono-ledger] Prefijo JSON invalido.\n");
+        flock(fd, LOCK_UN);
+        fclose(file);
+        return 10;
+    }
+
     int written = fprintf(
         file,
-        "%s,\"hash\":\"%s\"}\n",
+        "%.*s,\"hash\":\"%s\"}\n",
+        (int)(record_len - 1U),
         record,
         record_hash
     );
@@ -450,48 +457,38 @@ static int extract_field(
     char *output,
     size_t output_size)
 {
-    char pattern[128];
+    char marker[256];
+    int marker_len = snprintf(marker, sizeof(marker), "\"%s\"", field);
+    if (marker_len < 0 || (size_t)marker_len >= sizeof(marker)) return -1;
 
-    int n = snprintf(
-        pattern,
-        sizeof(pattern),
-        "\"%s\":\"",
-        field
-    );
+    const char *p = strstr(line, marker);
+    if (!p) return -1;
+    p += marker_len;
 
-    if (n < 0 || (size_t)n >= sizeof(pattern)) {
-        return -1;
-    }
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    if (*p++ != ':') return -1;
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    if (*p++ != '"') return -1;
 
-    const char *start = strstr(line, pattern);
-
-    if (start == NULL) {
-        return -1;
-    }
-
-    start += strlen(pattern);
-
-    size_t j = 0U;
-
-    while (start[j] != '\0') {
-        if (start[j] == '"' &&
-            (j == 0U || start[j - 1U] != '\\')) {
-            break;
+    size_t n = 0;
+    while (*p && *p != '"') {
+        unsigned char c = (unsigned char)*p++;
+        if (c == '\\') {
+            if (!*p) return -1;
+            c = (unsigned char)*p++;
+            switch (c) {
+                case '"':  c = '"'; break;
+                case '\\': c = '\\'; break;
+                case '/':  c = '/'; break;
+                default: return -1;
+            }
         }
-
-        if (j + 1U >= output_size) {
-            return -1;
-        }
-
-        output[j] = start[j];
-        ++j;
+        if (n + 1 >= output_size) return -1;
+        output[n++] = (char)c;
     }
 
-    if (start[j] != '"') {
-        return -1;
-    }
-
-    output[j] = '\0';
+    if (*p != '"') return -1;
+    output[n] = '\0';
     return 0;
 }
 
