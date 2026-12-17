@@ -48,6 +48,7 @@ class Telemetry(BaseModel):
     unit: str = ""
 
 
+@app.get("/health")
 @app.get("/api/health")
 def health():
     return {
