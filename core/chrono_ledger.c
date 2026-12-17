@@ -186,6 +186,7 @@ static int get_timestamp(char output[32])
     return 0;
 }
 
+
 static int get_last_hash(FILE *file, char output[HASH_STR_LEN])
 {
     strcpy(output, GENESIS_HASH);
@@ -195,39 +196,92 @@ static int get_last_hash(FILE *file, char output[HASH_STR_LEN])
     }
 
     char line[MAX_LINE];
-    char last_hash[HASH_STR_LEN];
 
     while (fgets(line, sizeof(line), file) != NULL) {
-        char *marker = strstr(line, "\"hash\":\"");
+        size_t len = strlen(line);
 
-        if (marker == NULL) {
-            continue;
+        /* Every committed JSONL record must end with a newline. */
+        if (len < 2U || line[len - 1U] != '\n') {
+            fprintf(stderr,
+                    "[chrono-ledger] Registro truncado o linea demasiado larga.\n");
+            return -1;
         }
 
-        marker += 8;
+        line[--len] = '\0';
 
-        if (strlen(marker) < HASH_LEN) {
-            continue;
+        char *hash_marker = strstr(line, ",\"hash\":\"");
+        char *previous_marker = strstr(line, ",\"previous_hash\":\"");
+
+        if (hash_marker == NULL || previous_marker == NULL ||
+            previous_marker >= hash_marker || hash_marker == line ||
+            hash_marker[-1] != '}') {
+            fprintf(stderr,
+                    "[chrono-ledger] Registro malformado; append bloqueado.\n");
+            return -1;
         }
 
-        memcpy(last_hash, marker, HASH_LEN);
-        last_hash[HASH_LEN] = '\0';
+        char *hash_value = hash_marker + 9;
+        char stored_hash[HASH_STR_LEN];
 
-        int valid = 1;
+        if (strlen(hash_value) != HASH_LEN + 2U ||
+            hash_value[HASH_LEN] != '"' ||
+            hash_value[HASH_LEN + 1U] != '}') {
+            fprintf(stderr,
+                    "[chrono-ledger] Campo hash invalido; append bloqueado.\n");
+            return -1;
+        }
+
+        memcpy(stored_hash, hash_value, HASH_LEN);
+        stored_hash[HASH_LEN] = '\0';
 
         for (size_t i = 0U; i < HASH_LEN; ++i) {
-            char c = last_hash[i];
-
+            char c = stored_hash[i];
             if (!((c >= '0' && c <= '9') ||
                   (c >= 'a' && c <= 'f'))) {
-                valid = 0;
-                break;
+                fprintf(stderr,
+                        "[chrono-ledger] Hash no valido; append bloqueado.\n");
+                return -1;
             }
         }
 
-        if (valid) {
-            strcpy(output, last_hash);
+        char *previous_value = previous_marker + 18;
+
+        if (strlen(previous_value) < HASH_LEN + 1U ||
+            previous_value[HASH_LEN] != '"') {
+            fprintf(stderr,
+                    "[chrono-ledger] Enlace anterior invalido; append bloqueado.\n");
+            return -1;
         }
+
+        char recorded_previous[HASH_STR_LEN];
+        memcpy(recorded_previous, previous_value, HASH_LEN);
+        recorded_previous[HASH_LEN] = '\0';
+
+        if (strcmp(recorded_previous, output) != 0) {
+            fprintf(stderr,
+                    "[chrono-ledger] Cadena rota; append bloqueado.\n");
+            return -1;
+        }
+
+        /* Hash the exact canonical JSON prefix used by the writer. */
+        *hash_marker = '\0';
+
+        char calculated_hash[HASH_STR_LEN];
+
+        if (sha256_hex(line, calculated_hash) != 0 ||
+            strcmp(calculated_hash, stored_hash) != 0) {
+            fprintf(stderr,
+                    "[chrono-ledger] Hash alterado; append bloqueado.\n");
+            return -1;
+        }
+
+        strcpy(output, stored_hash);
+    }
+
+    if (ferror(file)) {
+        fprintf(stderr,
+                "[chrono-ledger] Error leyendo historial; append bloqueado.\n");
+        return -1;
     }
 
     return 0;
