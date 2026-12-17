@@ -210,3 +210,96 @@ derivative distribution require a separate written agreement.
 resilient world.**
 
 Developed by **Chrono Shield Systems**.
+
+
+---
+
+<!-- CHRONO-HARDWARE-ASSURANCE -->
+# Chrono Hardware Assurance
+
+ChronoOS incorpora un motor de inventario de hardware para identificar
+el entorno donde se ejecuta y registrar las interfaces que el sistema
+puede observar. Está diseñado para servir como base de compatibilidad
+entre equipos Android, Linux, routers y dispositivos conectados.
+
+## Disponible ahora
+
+- Inventario de plataforma, arquitectura y versión de Python.
+- Lectura de información de CPU, memoria y almacenamiento cuando el
+  sistema operativo permite acceder a ella.
+- Detección de interfaces de red expuestas por el host.
+- Detección de puertos USB/serial disponibles.
+- Detección de controladores Bluetooth e interfaces de sensores cuando
+  son visibles para el proceso.
+- Información de dispositivo Android mediante propiedades del sistema.
+- Información de placa y versión de OpenWrt cuando las herramientas
+  correspondientes están disponibles.
+- Informe JSON con fecha, capacidades detectadas y capacidades omitidas.
+- Pruebas automatizadas del motor mediante Python unittest.
+- Workflow de GitHub Actions para ejecutar las pruebas en cambios
+  y solicitudes de integración.
+
+## Ejecución
+
+Requisito: Python 3.
+
+Desde la raíz del repositorio:
+
+```bash
+python tools/chrono-hw/chrono_hw.py --pretty
+```
+
+Para guardar un informe:
+
+```bash
+python tools/chrono-hw/chrono_hw.py --pretty \
+  --output chrono-hardware-report.json
+```
+
+Para ejecutar las pruebas:
+
+```bash
+python -m unittest discover -s tests/hardware -v
+```
+
+En Android, el inventario se puede ejecutar desde Termux. En Linux y
+OpenWrt se ejecuta en el propio equipo cuando Python está disponible.
+La visibilidad de interfaces depende de los permisos y capacidades
+expuestos por el sistema operativo.
+
+## Compatibilidad y estado de validación
+
+| Plataforma o dispositivo | Capacidad disponible | Estado |
+|---|---|---|
+| Android / Termux | Inventario del host y propiedades Android | Ejecutado y probado en Termux |
+| Linux | Inventario de CPU, memoria, red y dispositivos expuestos | Motor implementado; requiere validación en cada equipo objetivo |
+| OpenWrt | Inventario Linux y lectura de información de placa cuando `ubus` está disponible | Implementado; requiere prueba en router objetivo |
+| micro:bit | Detección de puerto USB/serial si el host lo expone | Detección de interfaz; protocolo funcional pendiente |
+| ESP32 | Detección de puerto USB/serial si el host lo expone | Detección de interfaz; comunicación funcional pendiente |
+| Bluetooth y sensores | Detección de interfaces visibles para el host | Depende del dispositivo y sus permisos |
+
+## Niveles de evidencia
+
+- `INVENTORIED`: el entorno y los recursos accesibles fueron inventariados.
+- `INTERFACE_DETECTED`: una interfaz física o lógica fue detectada.
+- `FUNCTIONAL_PASS`: una prueba funcional específica del dispositivo pasó.
+- `QUALIFIED`: el dispositivo superó las pruebas funcionales y los criterios
+  de aceptación definidos para su perfil de despliegue.
+
+La detección de un puerto no demuestra que una placa pueda comunicarse,
+recibir firmware o entregar lecturas correctas. ChronoOS no declara un
+dispositivo funcionalmente compatible hasta que existan pruebas específicas
+y resultados verificables.
+
+## Seguridad y alcance
+
+El inventario inicial es de solo lectura. No flashea firmware, no reinicia
+dispositivos, no cambia configuraciones del router y no transmite comandos
+por puertos seriales.
+
+Los workflows de GitHub Actions prueban el código en sus runners. No
+sustituyen las pruebas físicas en cada modelo de teléfono, placa o router.
+
+Consulta [docs/HARDWARE_ASSURANCE.md](docs/HARDWARE_ASSURANCE.md) para
+la documentación técnica y los niveles de validación.
+<!-- /CHRONO-HARDWARE-ASSURANCE -->
