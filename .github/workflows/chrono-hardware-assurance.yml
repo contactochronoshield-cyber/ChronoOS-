@@ -1,0 +1,24 @@
+name: Chrono Hardware Assurance
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hardware-assurance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run hardware assurance tests
+        run: python -m unittest discover -s tests/hardware -v
+      - name: Validate runner hardware inventory
+        run: python tools/chrono-hw/chrono_hw.py --pretty --output /tmp/chrono-hardware-ci.json
