@@ -367,3 +367,64 @@ sustituyen las pruebas físicas en cada modelo de teléfono, placa o router.
 Consulta [docs/HARDWARE_ASSURANCE.md](docs/HARDWARE_ASSURANCE.md) para
 la documentación técnica y los niveles de validación.
 <!-- /CHRONO-HARDWARE-ASSURANCE -->
+
+## Chrono Private Networks
+
+Chrono Shield Networks desarrolla una propuesta de infraestructura de conectividad privada y soberana para empresas, instituciones y sectores que requieren mayor control sobre sus redes, dispositivos y datos.
+
+Chrono Private Networks busca integrar capacidades de administración, seguridad, supervisión y conectividad en una arquitectura propia basada en ChronoOS.
+
+### Sectores de aplicación
+
+- **Minería:** conectividad para operaciones, sensores, telemetría y sistemas industriales.
+- **Puertos y aeropuertos:** comunicaciones para infraestructura operativa y sistemas logísticos.
+- **Industria y centros logísticos:** conectividad para equipos, automatización e inventario.
+- **Transporte y flotas:** supervisión y comunicación de dispositivos y vehículos.
+- **Empresas e instituciones:** redes privadas con políticas de acceso y administración propias.
+
+### Capacidades de la arquitectura
+
+- Administración y supervisión de nodos.
+- Gestión de redes y suscriptores.
+- Telemetría y seguimiento de infraestructura.
+- Integración con mecanismos de seguridad y auditoría.
+- Arquitecturas de computación de borde y servicios soberanos.
+- Control administrativo sobre los entornos de conectividad.
+
+El objetivo es ofrecer una plataforma que permita a las organizaciones administrar su infraestructura de conectividad con mayor autonomía y visibilidad operativa.
+
+## Chrono 5G Core y ecosistema de integración
+
+ChronoOS incorpora Chrono 5G Core API, un componente propio para la gestión de recursos de infraestructura de telecomunicaciones.
+
+### Funcionalidades implementadas
+
+- API HTTP para registrar y consultar nodos.
+- Gestión de redes y suscriptores.
+- Registro y consulta de telemetría.
+- Persistencia local mediante SQLite.
+- Protección de IMSI mediante almacenamiento de identificadores enmascarados y resúmenes criptográficos.
+- Cola transaccional de auditoría (transactional outbox).
+- Preparación para entregar eventos a Chrono Ledger.
+
+**Validación registrada:** versión 0.2.0 de la API y siete pruebas automatizadas aprobadas.
+
+La entrega de eventos al Ledger está desactivada por defecto y requiere habilitación explícita.
+
+### Integración con tecnologías de telecomunicaciones
+
+La arquitectura contempla un ecosistema de integración que incluye:
+
+- **Open5GS:** tecnología open source considerada para integración como núcleo móvil 4G/5G.
+- **UERANSIM:** herramienta de simulación para escenarios de validación de redes móviles.
+- **RAN y gNB:** infraestructura de acceso radioeléctrico compatible, necesaria para despliegues móviles reales.
+
+Open5GS y UERANSIM son proyectos de terceros. Chrono Shield Networks no reclama su autoría ni los presenta como desarrollos propios.
+
+La API de Chrono 5G Core constituye una capa propia de gestión; no debe confundirse con un núcleo móvil Open5GS ya desplegado o integrado.
+
+### Alcance de despliegue
+
+Una red privada 4G/5G operativa requiere los componentes de núcleo móvil, infraestructura RAN o estaciones base, dispositivos compatibles, configuración de seguridad y las autorizaciones de espectro aplicables en cada jurisdicción.
+
+Chrono Private Networks se plantea como una arquitectura de conectividad y administración integrable con ChronoOS, Sentinel, Chrono Ledger y los servicios de infraestructura soberana de Chrono Shield Networks.
