@@ -311,49 +311,73 @@ Available command groups:
 The launcher requires the ChronoCTL component for operational commands.
 Availability depends on the installed components and execution environment.
 
-## Chrono Latido — Prueba de vida firmada (prototipo)
+## Chrono Latido — mensajería de presencia firmada
 
-Cada nodo envía un mensaje de 90 bytes firmado con Ed25519: sigo vivo, mi
-integridad y mi alerta. Usa el primer enlace que confirme la entrega; si no
-hay ninguno, lo guarda en cola y lo reenvía en orden.
+Chrono Latido implementa mensajes de presencia firmados mediante Ed25519.
+Su formato de mensaje tiene 90 bytes e incorpora validación de firma
+y protección frente a repetición.
+
+El componente incluye una cola en memoria y adaptadores de transporte
+mediante callbacks. La conexión física con fibra, 5G, LoRa o radios
+externas requiere sus respectivos adaptadores y configuración.
+
+Consulta también la documentación de [Chrono Latido](latido/README.md).
+
+Para ejecutar las pruebas automatizadas:
 
 ```bash
-pkg install python python-cryptography   # Termux
 cd latido
-python demo.py
 python -m unittest -v
 ```
 
-Los enlaces (fibra, 5G y LoRa) son **simulados**; todavía no hay adaptador
-para radios ESP32/LoRa. Ver [latido/README.md](latido/README.md).
+La validación del componente no implica que exista una conexión física
+activa con una red o dispositivo externo.
 
-## Chrono 5G Laboratory Deployment
+## Chrono 5G Core y Chrono Private Networks
 
-The repository includes a laboratory deployment script for Ubuntu Server
-22.04/24.04 on x86_64, using Open5GS and UERANSIM.
+Chrono 5G Core incorpora una API propia de gestión de infraestructura
+de telecomunicaciones, con persistencia SQLite, autenticación para rutas
+protegidas y registro transaccional de auditoría.
 
-Script: `network/5g-core/chrono5g.sh`
+### Funcionalidades implementadas
 
-This is a laboratory installation path, not proof of a production-ready
-mobile network. It requires suitable infrastructure, configuration,
-security review and applicable spectrum authorization.
+- Registro y consulta de nodos.
+- Gestión de redes y suscriptores.
+- Registro y consulta de telemetría.
+- Protección de identificadores IMSI en el almacenamiento de la API.
+- Cola transaccional de auditoría y preparación para Chrono Ledger.
 
-### Acceso a la API 5G
+### API de gestión
 
-La API (`network/5g-core/start.sh`) escucha por defecto solo en `127.0.0.1`.
-Las rutas `/api/*`, salvo `/api/health`, exigen la cabecera
-`Authorization: Bearer <token>`. El script genera el token en
-`~/.chrono-5g-api.token`.
+La API se inicia mediante `network/5g-core/start.sh` y escucha por defecto
+en `127.0.0.1:8050`. Las rutas protegidas utilizan autenticación Bearer.
+El token se almacena localmente en `~/.chrono-5g-api.token`.
+
+Ejemplo de consulta local:
 
 ```bash
-curl -H "Authorization: Bearer $(cat ~/.chrono-5g-api.token)" \
+TOKEN_FILE="$HOME/.chrono-5g-api.token"
+[[ -s "$TOKEN_FILE" ]] || { echo "[ERROR] Token no encontrado" >&2; exit 1; }
+TOKEN="$(<"$TOKEN_FILE")"
+curl -H "Authorization: Bearer $TOKEN" \
   http://127.0.0.1:8050/api/nodes
 ```
 
-Para exponerla en la red use `CHRONO_API_HOST=0.0.0.0` detrás de TLS o VPN.
+### Integración con Open5GS
 
-Open5GS and UERANSIM remain third-party projects. Their inclusion does not
-mean that a live integration has been independently validated.
+Open5GS es un proyecto externo de núcleo móvil 4G/5G considerado para
+integración con Chrono. El instalador se encuentra en
+`network/5g-core/deploy_chrono_5g.sh`.
+
+La API de gestión de Chrono y Open5GS son componentes distintos.
+La API actual no demuestra que Open5GS esté instalado, conectado ni
+que los suscriptores estén aprovisionados en un núcleo móvil.
+
+Un despliegue completo requiere un servidor Linux compatible, systemd
+real, capacidades de red y kernel necesarias para el plano de usuario,
+además de la configuración de RAN y equipos de usuario.
+Termux y Ubuntu ejecutado dentro de PRoot no constituyen un entorno
+de despliegue completo del núcleo móvil.
 
 ## Contributing
 
