@@ -63,13 +63,13 @@ Explore the source code, review open issues and contribute improvements.
 ---
 
 # ChronoOS
-### Independent operating-system and sovereign infrastructure project
+### Independent infrastructure and sovereign systems project
 
 ChronoOS is an operating-system and infrastructure project developed by
-**Chrono Shield Systems**, bringing together system software, cybersecurity,
+**Chrono Shield Networks**, bringing together system software, cybersecurity,
 event integrity, networking, IoT, edge computing, and developer tools.
 
-**Chrono Shield Systems** — technology organization
+**Chrono Shield Networks** — technology organization
 **Chrono Shield Networks** — infrastructure and telecommunications
 
 ChronoOS is open for independent technical evaluation. Developers, researchers,
@@ -232,6 +232,99 @@ You can:
 Use test data and isolated environments. Do not connect experimental builds to
 production, safety-critical, vehicle, medical, or other critical systems.
 
+
+## Chrono Vault — Cryptographic File Protection
+
+Chrono Vault is a file-protection component within the ChronoOS security
+ecosystem.
+
+### Implemented capabilities
+
+- AES-256-CTR encryption.
+- HMAC-SHA-256 authentication and integrity verification.
+- Separate encryption and authentication key derivation.
+- Exact plaintext recovery verification before encrypted output installation.
+- Rejection of incorrect keys and modified encrypted files.
+- Protection against overwriting existing files.
+- Temporary test-key support through `CHRONO_KEY_FILE`.
+
+### Security validation
+
+The isolated Chrono Vault test suite completed:
+
+| Test | Result |
+|---|---|
+| Script syntax | PASS |
+| Encryption and pre-installation verification | PASS |
+| Exact recovery | PASS |
+| Incorrect-key rejection | PASS |
+| Tampered-file rejection | PASS |
+| Existing encrypted-output preservation | PASS |
+| Existing recovery-destination preservation | PASS |
+| **Total** | **7/7 PASS** |
+
+The Sentinel integrated test runner also completed with **8/8 tests passed**,
+including the Chrono Vault suite.
+
+These results represent controlled local tests, not independent security
+certification or production qualification.
+
+**Cryptographic scope:** the current implementation uses conventional
+symmetric cryptography (AES-256-CTR and HMAC-SHA-256). It is not a
+post-quantum cryptographic implementation. Post-quantum key establishment
+remains a separate architectural direction.
+
+Production deployments require secure key generation, backup, rotation,
+recovery and access-control procedures. Never commit master keys or secrets.
+
+## Sentinel — Integrated Security Validation
+
+Sentinel brings together security-oriented components and controlled event
+validation within the ChronoOS ecosystem.
+
+The current integrated test runner validates component availability,
+Ledger chain integrity, temporary authentication fixtures and Chrono Vault.
+
+Latest locally observed result:
+
+- Sentinel integrated runner: **8/8 passed**.
+- Chrono Vault isolated suite: **7/7 passed**.
+- Controlled telecom event fixture: `CHRONO-TEST-001`.
+
+The telecom event fixture represents a simulated security event in a
+controlled test environment. It is not evidence of a real-world attack.
+
+## ChronoOS Anywhere — Android and Termux
+
+The repository includes a Termux launcher at
+`platforms/termux/chrono`.
+
+Available command groups:
+
+- `help`: display usage.
+- `version`: inspect available versions.
+- `doctor`: inspect the Android/Termux environment.
+- `status`: query ChronoCTL status.
+- `services`: query service information.
+- `logs`: access the log interface.
+
+The launcher requires the ChronoCTL component for operational commands.
+Availability depends on the installed components and execution environment.
+
+## Chrono 5G Laboratory Deployment
+
+The repository includes a laboratory deployment script for Ubuntu Server
+22.04/24.04 on x86_64, using Open5GS and UERANSIM.
+
+Script: `network/5g-core/chrono5g.sh`
+
+This is a laboratory installation path, not proof of a production-ready
+mobile network. It requires suitable infrastructure, configuration,
+security review and applicable spectrum authorization.
+
+Open5GS and UERANSIM remain third-party projects. Their inclusion does not
+mean that a live integration has been independently validated.
+
 ## Contributing
 
 We welcome reproducible bug reports, test results, documentation improvements,
@@ -273,7 +366,7 @@ derivative distribution require a separate written agreement.
 **ChronoOS — Building independent infrastructure for a more connected and
 resilient world.**
 
-Developed by **Chrono Shield Systems**.
+Developed by **Chrono Shield Networks**.
 
 
 ---

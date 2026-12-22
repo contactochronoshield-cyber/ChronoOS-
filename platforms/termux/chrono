@@ -1,0 +1,74 @@
+#!/data/data/com.termux/files/usr/bin/bash
+
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
+if command -v chronoctl >/dev/null 2>&1; then
+    CHRONOCTL="$(command -v chronoctl)"
+elif [ -x "$REPO_ROOT/cli/chronoctl/chronoctl" ]; then
+    CHRONOCTL="$REPO_ROOT/cli/chronoctl/chronoctl"
+else
+    CHRONOCTL=""
+fi
+
+case "${1:-help}" in
+    help|-h|--help)
+        echo "ChronoOS Anywhere - acceso movil"
+        echo
+        echo "Uso: chrono COMANDO"
+        echo
+        echo "  help       Mostrar esta ayuda"
+        echo "  version    Mostrar versiones disponibles"
+        echo "  doctor     Comprobar el entorno basico"
+        echo "  status     Consultar el estado de ChronoOS"
+        echo "  services   Consultar los servicios"
+        echo "  logs       Consultar la interfaz de registros"
+        ;;
+
+    version)
+        echo "ChronoOS VERSION:"
+        if [ -f "$REPO_ROOT/VERSION" ]; then
+            cat "$REPO_ROOT/VERSION"
+        else
+            echo "No disponible en este directorio"
+        fi
+
+        if [ -n "$CHRONOCTL" ]; then
+            "$CHRONOCTL" version
+        else
+            echo "ChronoCTL no encontrado"
+        fi
+        ;;
+
+    doctor)
+        echo "ChronoOS - diagnostico basico"
+        echo "Sistema: Android / Termux"
+        echo "Arquitectura: $(uname -m)"
+        echo "Prefijo Termux: ${PREFIX:-no detectado}"
+
+        if [ -n "$CHRONOCTL" ]; then
+            echo "ChronoCTL: encontrado"
+            "$CHRONOCTL" status
+        else
+            echo "ChronoCTL: no encontrado"
+            echo "Revisa la instalacion del componente CLI."
+            exit 1
+        fi
+        ;;
+
+    status|services|logs)
+        if [ -z "$CHRONOCTL" ]; then
+            echo "Error: ChronoCTL no esta disponible."
+            exit 1
+        fi
+        "$CHRONOCTL" "$1"
+        ;;
+
+    *)
+        echo "Comando desconocido: $1"
+        echo "Ejecuta: chrono help"
+        exit 2
+        ;;
+esac

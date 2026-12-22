@@ -5,7 +5,7 @@ umask 077
 # shellcheck disable=SC1007
 CHRONO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 VAULT_PATH="${VAULT_PATH:-/vault/vaults}"
-KEY_FILE="$CHRONO_ROOT/security/auth/master.key"
+KEY_FILE="${CHRONO_KEY_FILE:-$CHRONO_ROOT/security/auth/master.key}"
 
 INPUT_FILE="$VAULT_PATH/core_data.db"
 OUTPUT_FILE="$VAULT_PATH/core_data.enc"
@@ -119,6 +119,16 @@ openssl dgst \
     "$PAYLOAD" |
 cmp -s - "$TAG" || die "Falló la verificación HMAC"
 
+# Verificar recuperación exacta antes de instalar o eliminar el original.
+VERIFIED="$TMP_DIR/verified"
+openssl enc -d -aes-256-ctr \
+    -K "$ENC_KEY_HEX" \
+    -iv "$IV_HEX" \
+    -in "$CIPHERTEXT" \
+    -out "$VERIFIED" || die "Falló la verificación de descifrado"
+
+cmp -s "$PLAINTEXT" "$VERIFIED" || die "El cifrado no recupera el original"
+
 mv "$FINAL_TMP" "$OUTPUT_FILE"
 chmod 600 "$OUTPUT_FILE"
 
@@ -130,4 +140,4 @@ echo "[ChronoSec] Bóveda cifrada correctamente."
 echo "[ChronoSec] Archivo: $OUTPUT_FILE"
 echo "[ChronoSec] Integridad: HMAC-SHA-256"
 echo "[ChronoSec] Cifrado: AES-256-CTR"
-echo "[ChronoSec] Clave: security/auth/master.key"
+echo "[ChronoSec] Clave: configurada (ruta protegida)"

@@ -101,6 +101,17 @@ if [ -x "$BIN/chrono-ledger" ]; then
 fi
 
 echo
+# 8. Chrono Vault: pruebas criptográficas aisladas.
+if [ -x "$SCRIPT_DIR/test_chrono_vault.sh" ]; then
+    if "$SCRIPT_DIR/test_chrono_vault.sh"; then
+        ok "Chrono Vault: suite de seguridad completa"
+    else
+        fail "Chrono Vault: suite de seguridad"
+    fi
+else
+    fail "Chrono Vault: test_chrono_vault.sh no encontrado"
+fi
+
 echo "=== RESULTADOS: $PASS pasaron / $FAIL fallaron ==="
 
 if [ "$FAIL" -eq 0 ]; then

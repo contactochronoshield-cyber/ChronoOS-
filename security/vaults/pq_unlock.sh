@@ -4,7 +4,7 @@ umask 077
 
 # shellcheck disable=SC1007
 CHRONO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
-KEY_FILE="$CHRONO_ROOT/security/auth/master.key"
+KEY_FILE="${CHRONO_KEY_FILE:-$CHRONO_ROOT/security/auth/master.key}"
 
 die() {
     echo "[ChronoSec][ERROR] $*" >&2
@@ -47,7 +47,7 @@ TOTAL_SIZE="$(stat -c '%s' "$INPUT_FILE")"
 # cabecera + IV + ciphertext + HMAC(32 bytes)
 [ "$TOTAL_SIZE" -gt 64 ] || die "Archivo CHRONO-VAULT demasiado pequeño"
 
-TMP_DIR="$(mktemp -d ".chrono-unlock.XXXXXX")"
+TMP_DIR="$(mktemp -d "${TMPDIR:-.}/.chrono-unlock.XXXXXX")"
 
 cleanup() {
     rm -rf "$TMP_DIR"
