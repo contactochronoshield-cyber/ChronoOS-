@@ -1,9 +1,12 @@
+import os
 import uuid
 
 from fastapi.testclient import TestClient
 from api.app import app
 
-client = TestClient(app)
+TOKEN = "t" * 64
+os.environ["CHRONO_API_TOKEN"] = TOKEN
+client = TestClient(app, headers={"Authorization": f"Bearer {TOKEN}"})
 
 
 def unique(prefix):
@@ -95,3 +98,9 @@ def test_invalid_imsi_rejected():
         json={"subscriber_id": unique("SUB"), "imsi": "NOT-AN-IMSI"},
     )
     assert response.status_code == 422
+
+
+def test_api_rejects_missing_token():
+    anonymous = TestClient(app)
+    assert anonymous.get("/api/subscribers").status_code == 401
+    assert anonymous.get("/api/health").status_code == 200

@@ -8,8 +8,11 @@ import re
 import sqlite3
 import subprocess
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ConfigDict
+
+from security.auth import check_access
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -24,6 +27,19 @@ app = FastAPI(
     description="Chrono Shield 5G Core Control API",
     version="0.2.0",
 )
+
+
+@app.middleware("http")
+async def require_token(request: Request, call_next):
+    status = check_access(
+        request.url.path,
+        request.headers.get("authorization", ""),
+        os.getenv("CHRONO_API_TOKEN", ""),
+    )
+    if status != 200:
+        detail = "Unauthorized" if status == 401 else "API token not configured"
+        return JSONResponse({"detail": detail}, status_code=status)
+    return await call_next(request)
 
 
 def now() -> str:
