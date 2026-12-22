@@ -311,6 +311,22 @@ Available command groups:
 The launcher requires the ChronoCTL component for operational commands.
 Availability depends on the installed components and execution environment.
 
+## Chrono Latido — Prueba de vida firmada (prototipo)
+
+Cada nodo envía un mensaje de 90 bytes firmado con Ed25519: sigo vivo, mi
+integridad y mi alerta. Usa el primer enlace que confirme la entrega; si no
+hay ninguno, lo guarda en cola y lo reenvía en orden.
+
+```bash
+pkg install python python-cryptography   # Termux
+cd latido
+python demo.py
+python -m unittest -v
+```
+
+Los enlaces (fibra, 5G y LoRa) son **simulados**; todavía no hay adaptador
+para radios ESP32/LoRa. Ver [latido/README.md](latido/README.md).
+
 ## Chrono 5G Laboratory Deployment
 
 The repository includes a laboratory deployment script for Ubuntu Server
@@ -321,6 +337,20 @@ Script: `network/5g-core/chrono5g.sh`
 This is a laboratory installation path, not proof of a production-ready
 mobile network. It requires suitable infrastructure, configuration,
 security review and applicable spectrum authorization.
+
+### Acceso a la API 5G
+
+La API (`network/5g-core/start.sh`) escucha por defecto solo en `127.0.0.1`.
+Las rutas `/api/*`, salvo `/api/health`, exigen la cabecera
+`Authorization: Bearer <token>`. El script genera el token en
+`~/.chrono-5g-api.token`.
+
+```bash
+curl -H "Authorization: Bearer $(cat ~/.chrono-5g-api.token)" \
+  http://127.0.0.1:8050/api/nodes
+```
+
+Para exponerla en la red use `CHRONO_API_HOST=0.0.0.0` detrás de TLS o VPN.
 
 Open5GS and UERANSIM remain third-party projects. Their inclusion does not
 mean that a live integration has been independently validated.
