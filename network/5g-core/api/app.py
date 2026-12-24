@@ -308,23 +308,154 @@ def get_subscribers():
     return {"count": len(records), "subscribers": records}
 
 
+import hmac
+import shlex
+from datetime import timedelta
+
+from fastapi.exceptions import RequestValidationError
+
+HEX32 = r"^[0-9A-Fa-f]{32}$"
+
+
+@app.exception_handler(RequestValidationError)
+async def sin_eco(request: Request, exc: RequestValidationError):
+    """No devolver lo enviado: podría contener claves de SIM."""
+    errores = [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
+    return JSONResponse({"detail": errores}, status_code=422)
+
+
+class SubscriberAlta(Subscriber):
+    k: str | None = Field(default=None, pattern=HEX32, repr=False)
+    opc: str | None = Field(default=None, pattern=HEX32, repr=False)
+
+
+class SubscriberBaja(StrictModel):
+    imsi: str = Field(pattern=r"^[0-9]{5,15}$")
+
+
+def open5gs_activo() -> bool:
+    return os.getenv("CHRONO_OPEN5GS_ENABLED") == "1"
+
+
+def dbctl(*args: str) -> bool:
+    """True si terminó bien. Lanza TimeoutExpired si no se sabe qué pasó."""
+    cmd = shlex.split(os.getenv("CHRONO_DBCTL", "open5gs-dbctl"))
+    try:
+        r = subprocess.run([*cmd, *args], capture_output=True, timeout=15, check=False)
+    except OSError:
+        return False
+    return r.returncode == 0
+
+
+def huella_imsi(imsi: str) -> str:
+    llave = DB_PATH.parent / "imsi.key"
+    try:
+        fd = os.open(llave, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.write(fd, os.urandom(32))
+        os.close(fd)
+    except FileExistsError:
+        pass
+    return "h1:" + hmac.new(llave.read_bytes(), imsi.encode(), hashlib.sha256).hexdigest()
+
+
+with connect() as _con:
+    _con.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_imsi_unico
+        ON records(sensitive_hash)
+        WHERE collection='subscribers' AND substr(sensitive_hash,1,3)='h1:'""")
+
+
+def guardar_sub(record_id: str, record: dict, evento: str | None = None):
+    with connect() as con:
+        con.execute(
+            "UPDATE records SET payload=? WHERE collection='subscribers' AND record_id=?",
+            (json.dumps(record), record_id),
+        )
+        if evento:
+            queue_audit(con, evento, {"record_id": record_id, "collection": "subscribers"})
+
+
+def borrar_sub(record_id: str, evento: str | None = None):
+    with connect() as con:
+        con.execute(
+            "DELETE FROM records WHERE collection='subscribers' AND record_id=?",
+            (record_id,),
+        )
+        if evento:
+            queue_audit(con, evento, {"record_id": record_id, "collection": "subscribers"})
+
+
 @app.post("/api/subscribers")
-def register_subscriber(subscriber: Subscriber):
-    record = subscriber.model_dump(exclude={"imsi"})
+def register_subscriber(subscriber: SubscriberAlta):
+    activo = open5gs_activo()
+    if activo and not (subscriber.k and subscriber.opc and len(subscriber.imsi) == 15):
+        raise HTTPException(422, "Con Open5GS se requiere IMSI de 15 dígitos, k y opc")
+
+    record = subscriber.model_dump(exclude={"imsi", "k", "opc"})
     record["imsi_masked"] = "*" * (len(subscriber.imsi) - 4) + subscriber.imsi[-4:]
     record["registered_at"] = now()
+    record["provisioning"] = "pendiente" if activo else "solo_registro"
 
-    imsi_hash = hashlib.sha256(
-        subscriber.imsi.encode("ascii")
-    ).hexdigest()
+    try:
+        with connect() as con:
+            con.execute(
+                """INSERT INTO records
+                   (collection, record_id, payload, sensitive_hash, created_at)
+                   VALUES ('subscribers', ?, ?, ?, ?)""",
+                (subscriber.subscriber_id, json.dumps(record),
+                 huella_imsi(subscriber.imsi), now()),
+            )
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "El identificador o el IMSI ya está registrado")
 
-    return store_record(
-        "subscribers",
-        subscriber.subscriber_id,
-        record,
-        "CHRONO_5G_SUBSCRIBER_REGISTERED",
-        sensitive_hash=imsi_hash,
-    )
+    if activo:
+        try:
+            ok = dbctl("add", subscriber.imsi, subscriber.k, subscriber.opc)
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, "Open5GS no respondió: queda pendiente, dar de baja y repetir")
+        if not ok:
+            borrar_sub(subscriber.subscriber_id)
+            raise HTTPException(502, "Open5GS rechazó el alta")
+        record["provisioning"] = "activo"
+
+    guardar_sub(subscriber.subscriber_id, record, "CHRONO_5G_SUBSCRIBER_REGISTERED")
+    deliver_audit()
+    return record
+
+
+@app.post("/api/subscribers/{subscriber_id}/baja")
+def remove_subscriber(subscriber_id: str, data: SubscriberBaja):
+    with connect() as con:
+        row = con.execute(
+            """SELECT payload, sensitive_hash FROM records
+               WHERE collection='subscribers' AND record_id=?""",
+            (subscriber_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "No existe")
+
+    anterior = hashlib.sha256(data.imsi.encode()).hexdigest()
+    if row["sensitive_hash"] not in (huella_imsi(data.imsi), anterior):
+        raise HTTPException(403, "El IMSI no corresponde a ese suscriptor")
+
+    record = json.loads(row["payload"])
+    estado = record.get("provisioning", "solo_registro")
+    if estado == "pendiente":
+        edad = datetime.now(timezone.utc) - datetime.fromisoformat(record["registered_at"])
+        if edad < timedelta(seconds=60):
+            raise HTTPException(409, "Alta en curso, espera un minuto")
+    if estado != "solo_registro":
+        if not open5gs_activo():
+            raise HTTPException(503, "Activa Open5GS para dar de baja esta SIM")
+        try:
+            ok = dbctl("remove", data.imsi)
+        except subprocess.TimeoutExpired:
+            ok = False
+        if not ok:
+            raise HTTPException(502, "Open5GS no confirmó la baja: sigue registrada")
+
+    borrar_sub(subscriber_id, "CHRONO_5G_SUBSCRIBER_REMOVED")
+    deliver_audit()
+    return {"subscriber_id": subscriber_id, "removed": True}
 
 
 @app.get("/api/telemetry")
