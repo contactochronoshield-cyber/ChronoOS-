@@ -50,6 +50,8 @@ preflight() {
 
     echo "[OK] Ubuntu: $VERSION_CODENAME"
     echo "[OK] Arquitectura: $ARCH"
+    [[ "$ARCH" != amd64 ]] || grep -qw avx /proc/cpuinfo ||
+        die "La CPU no tiene AVX (MongoDB 8 lo exige)."
     echo "[OK] systemd disponible"
 }
 
@@ -120,6 +122,52 @@ status() {
     (( failures == 0 ))
 }
 
+install_red() {
+    cat > /usr/local/sbin/chrono5g-nat <<'NAT'
+#!/bin/sh
+sysctl -w net.ipv4.ip_forward=1
+iptables -t nat -C POSTROUTING -s 10.45.0.0/16 ! -o ogstun -j MASQUERADE 2>/dev/null ||
+iptables -t nat -A POSTROUTING -s 10.45.0.0/16 ! -o ogstun -j MASQUERADE
+iptables -C FORWARD -i ogstun -j ACCEPT 2>/dev/null || iptables -I FORWARD -i ogstun -j ACCEPT
+iptables -C FORWARD -o ogstun -j ACCEPT 2>/dev/null || iptables -I FORWARD -o ogstun -j ACCEPT
+NAT
+    chmod 755 /usr/local/sbin/chrono5g-nat
+    cat > /etc/systemd/system/chrono5g-nat.service <<'UNIT'
+[Unit]
+Description=NAT para el 5G privado
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/chrono5g-nat
+[Install]
+WantedBy=multi-user.target
+UNIT
+    systemctl daemon-reload
+    systemctl enable --now chrono5g-nat
+}
+
+install_lab() {
+    preflight
+    local dir=/opt/chrono/UERANSIM
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+        git make gcc g++ cmake libsctp-dev lksctp-tools iproute2 iptables
+    if ! command -v open5gs-dbctl >/dev/null; then
+        curl -fsSL https://raw.githubusercontent.com/open5gs/open5gs/main/misc/db/open5gs-dbctl \
+            -o /usr/local/bin/open5gs-dbctl
+        chmod 755 /usr/local/bin/open5gs-dbctl
+    fi
+    install_red
+    [[ -d "$dir" ]] || git clone https://github.com/aligungr/UERANSIM "$dir"
+    make -C "$dir"
+    # SIM de prueba publica de UERANSIM: nunca usarla con clientes
+    open5gs-dbctl add 999700000000001 465B5CE8B199B49FAA5F0A2EE238A6BC \
+        E8ED289DEBA952E4283B54E88E6183CA || echo "[INFO] La SIM de prueba quiza ya existe"
+    echo "Terminal 1: sudo $dir/build/nr-gnb -c $dir/config/open5gs-gnb.yaml"
+    echo "Terminal 2: sudo $dir/build/nr-ue -c $dir/config/open5gs-ue.yaml"
+    echo "Terminal 3: ping -I uesimtun0 -c 4 8.8.8.8"
+}
+
 case "${1:-check}" in
     check)
         preflight
@@ -132,8 +180,12 @@ case "${1:-check}" in
         [[ $EUID -eq 0 ]] || die "Ejecutar con sudo."
         status
         ;;
+    lab)
+        [[ $EUID -eq 0 ]] || die "Ejecutar con sudo."
+        install_lab
+        ;;
     *)
-        echo "Uso: sudo $0 {check|install|status}"
+        echo "Uso: sudo $0 {check|install|status|lab}"
         exit 2
         ;;
 esac
