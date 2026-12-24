@@ -14,7 +14,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define LEDGER_PATH "/mnt/data/chrono_ledger.log"
+#define LEDGER_PATH "./security/ledger/chrono_ledger.jsonl"
 #define QUEUE "./var/db/guardian_queue.db"
 #define MAXQ 2000
 
@@ -95,16 +95,16 @@ static int reciente(int regla) {
 
 static int contar(const char *evento) {
     FILE *f = fopen(LEDGER_PATH, "r");
-    if (!f) f = fopen("./var/logs/chrono_ledger.log", "r");
-    if (!f) return 0;
-    char linea[1024];
+    if (!f) { fprintf(stderr, "AVISO: no se pudo leer %s\n", LEDGER_PATH); return 0; }
+    char linea[4096], clave[128];
+    snprintf(clave, sizeof clave, "\"event\":\"%s\"", evento);
     int n = 0;
     while (fgets(linea, sizeof linea, f)) {
-        /* ignorar lo que escribe el propio agente */
-        if (!strstr(linea, evento) || strstr(linea, "ADE_")) continue;
         struct tm t = {0};
         t.tm_isdst = -1;
-        if (!strptime(linea, "%Y-%m-%dT%H:%M:%S", &t) || mktime(&t) >= time(NULL) - 3600) n++;
+        if (strstr(linea, clave) &&
+            strptime(linea, "{\"timestamp\":\"%Y-%m-%dT%H:%M:%S", &t) &&
+            mktime(&t) >= time(NULL) - 3600) n++;
     }
     fclose(f);
     return n;
