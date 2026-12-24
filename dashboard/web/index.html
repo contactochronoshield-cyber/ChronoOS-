@@ -1,83 +1,109 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChronoOS · Panel de planta (demo)</title>
+<title>ChronoOS · Planta en vivo (demo)</title>
 <style>
-:root{--bg:#0e1316;--p:#161d22;--p2:#1d262c;--ln:#2a353c;--tx:#d7e0e5;--mu:#8397a3;--ok:#3fb68b;--wn:#e0a82e;--er:#e5534b;--ac:#4aa3df}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 16px;background:var(--p);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:2}
-h1{font-size:15px;margin:0;letter-spacing:.05em}h2{font-size:12px;margin:0 0 8px;color:var(--mu);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.sp{flex:1}.mu{color:var(--mu)}.ok{color:var(--ok)}.wn{color:var(--wn)}.er{color:var(--er)}
-select,button{background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:8px 11px;font:inherit}
-button{cursor:pointer}button:hover{border-color:var(--ac)}
-.demo{color:var(--wn);border:1px solid var(--wn);border-radius:4px;padding:2px 8px;font-size:11px;letter-spacing:.08em}
-main,footer{padding:14px;display:grid;gap:14px;max-width:1400px;margin:auto}
-.card{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:12px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.k b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.k span{color:var(--mu);font-size:12px}
-.flow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.st{flex:1;min-width:118px;background:var(--p2);border:1px solid var(--ln);border-top:3px solid var(--ok);border-radius:8px;padding:8px}
-.st.wn{border-top-color:var(--wn)}.st.er{border-top-color:var(--er)}.st small{color:var(--mu)}.st b{font-size:19px;font-variant-numeric:tabular-nums}
-.cols{display:grid;grid-template-columns:2fr 1fr;gap:14px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}th{color:var(--mu);font-weight:500;text-align:left}td,th{padding:5px 8px;border-bottom:1px solid var(--ln)}
-.al{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--ln);align-items:flex-start}.al button{padding:3px 8px;font-size:12px}
-.sev{width:4px;align-self:stretch;border-radius:2px;background:var(--wn)}.sev.er{background:var(--er)}.sev.ok{background:var(--ok)}
-.tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.tr svg{width:100%;height:56px}.tr polyline{fill:none;stroke-width:1.6px;vector-effect:non-scaling-stroke}
-.btns{display:flex;flex-wrap:wrap;gap:8px}footer{color:var(--mu);font-size:12px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{--bg:#1b1d20;--card:#2b2f34;--cy:#e8ecef;--or:#ffc400;--mg:#e3001b;--li:#35d07f}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:#fff;font:15px system-ui,sans-serif;padding:14px;max-width:900px;margin:auto}
+header{border-bottom:5px solid var(--mg);padding-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:22px;font-weight:900}
+.demo{background:var(--or);color:#140a00;font-weight:800;font-size:12px;padding:5px 10px;border-radius:20px}
+canvas{width:100%;display:block;margin:12px 0;border-radius:18px;background:#3a3f45}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpis div{background:var(--card);border-radius:12px;padding:10px;border-bottom:4px solid var(--cy);font-size:11px}
+.kpis b{display:block;font-size:24px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+button{border:0;border-radius:12px;padding:14px;font-weight:800;color:#141517;background:var(--cy)}
+button:nth-child(1){background:var(--mg);color:#fff}button:nth-child(2){background:var(--or)}button:nth-child(3){background:var(--li)}
+#log{list-style:none;padding:0}#log li{background:var(--card);border-left:5px solid var(--cy);padding:9px;margin:6px 0;border-radius:8px;font-size:13px}
+small{display:block;opacity:.75;margin-top:10px}
+h2{margin:14px 0 6px;font-size:18px}dt{font-weight:800;margin-top:9px}dt i{font-size:11px;background:var(--card);border-radius:8px;padding:2px 6px;color:var(--or)}dd{font-size:13px;opacity:.85}
 </style></head><body>
-<header><h1>CHRONO<span style="color:var(--ac)">OS</span> · PANEL DE PLANTA</h1>
-<select id="pl" aria-label="Planta"><option value="bot">Embotelladora · Línea 2</option><option value="alu">Laminación de aluminio · Tren 1</option></select>
-<span class="demo">DEMO · DATOS SIMULADOS</span><span class="sp"></span><span id="clk" class="mu"></span></header>
-<main>
-<section class="kpis" id="kp"></section>
-<section class="card"><h2>Línea de producción</h2><div class="flow" id="fl"></div></section>
-<section class="cols">
-<div class="card"><h2>Dispositivos ChronoOS</h2><div style="overflow-x:auto"><table id="tb"></table></div></div>
-<div class="card"><h2>Alarmas y eventos</h2><div id="al"></div></div></section>
-<section class="card"><h2>Tendencias (60 s)</h2><div class="tr" id="tr"></div></section>
-<section class="card"><h2>Simular incidentes de seguridad</h2><div class="btns">
-<button data-a="manip">Intento de manipulación</button><button data-a="lost">Dispositivo perdido</button><button data-a="off">Gateway sin red</button><button data-a="upd">Actualización firmada</button><button data-a="rst">Reiniciar</button></div></section>
-</main>
-<footer>Datos simulados con fines de demostración; planta ficticia, sin marcas de terceros. Ilustra funciones reales de ChronoOS 1.3: identidad firmada, rechazo de eventos alterados, revocación, cola sin red y actualizaciones firmadas. La conexión con PLC/OPC UA y datos reales no forma parte de esta demo. Licencia de evaluación: DEMO-LICENSE.md.</footer>
+<header><h1>ChronoOS · Planta en vivo</h1><span class="demo">DATOS SIMULADOS</span></header>
+<canvas id="c" width="720" height="1420" aria-label="Línea de embotellado animada"></canvas>
+<div class="kpis">
+<div><b id="n">0</b>botellas</div><div><b id="al">0</b>alarmas</div>
+<div><b id="rz">0</b>rechazos</div><div><b id="q">0</b>en cola</div></div>
+<div class="btns">
+<button id="atk">Simular manipulación</button><button id="net">Cortar la red</button>
+<button id="run">Reanudar línea</button><button id="snd">Sonido: no</button><button id="rev">Equipo perdido</button><button id="upd">Actualización firmada</button></div>
+<h2>Qué hace ChronoOS</h2>
+<dl>
+<dt>Registro firmado y encadenado <i>en el código</i></dt><dd>Deja huella de cada evento y detecta cambios.</dd>
+<dt>Aprobación humana <i>en el código</i></dt><dd>El motor de reglas pide permiso antes de acciones sensibles.</dd>
+<dt>Máquina del tiempo <i>prototipo</i></dt><dd>Revierte configuraciones que nadie confirma.</dd>
+<dt>Control 5G privado <i>prototipo</i></dt><dd>API con token y alta o baja de SIMs; falta probarla con la red real.</dd>
+<dt>Identidad, revocación, cola sin red y actualizaciones firmadas <i>ilustrado aquí</i></dt><dd>Los botones lo simulan.</dd>
+<dt>Conexión a PLC y OPC UA <i>pendiente</i></dt><dd>Esta demo no lee ni controla máquinas.</dd>
+</dl>
+<ul id="log" aria-live="polite"></ul>
+<small>Planta y marca ficticias. La animación ilustra ideas de ChronoOS; no está conectada a PLC, sensores ni equipos reales. Licencia de evaluación: DEMO-LICENSE.md.</small>
 <script>
-const P={bot:{pre:"BOT",st:[["Despaletizado","u/min",60,80],["Enjuague","bar",2.2,3],["Llenadora","u/min",900,1100],["Tapadora","N·m",1.6,2.2],["Etiquetado","u/min",880,1080],["Embalaje","caj/min",70,95],["Paletizado","pal/h",18,26]]},
-alu:{pre:"ALU",st:[["Horno","°C",720,760],["Colada","m/min",4,6],["Laminador caliente","kN",900,1200],["Laminador frío","kN",600,900],["Recocido","°C",340,380],["Cortadora","m/min",300,420],["Empaque","bob/h",12,18]]}};
-const $=s=>document.querySelector(s),R=(a,b)=>a+Math.random()*(b-a),pz=n=>String(n).padStart(2,"0");
-let pl="bot",S=[],A=[],forged=0,evps=0,H={};
-function alarm(sev,msg){A.unshift({t:new Date(),sev,msg,ack:false});A.length=Math.min(A.length,40)}
-function init(){const p=P[pl];S=p.st.map((s,i)=>({id:p.pre+"-GW-"+pz(i+1),name:s[0],u:s[1],lo:s[2],hi:s[3],mid:(s[2]+s[3])/2,val:(s[2]+s[3])/2,st:"ok",fw:"1.3.0",age:0,ev:0,q:0,off:0,bad:false}));A=[];forged=0;H={v:[],vb:[],kw:[]};alarm("ok","Sesión de demostración iniciada: datos simulados")}
-function tick(){let n=0;
- S.forEach(s=>{if(s.st=="rev")return;
-  s.val+=(s.mid-s.val)*.18+R(-1,1)*(s.hi-s.lo)*.035;if(Math.random()<.004)s.val+=(s.hi-s.lo)*.9;
-  const out=s.val<s.lo||s.val>s.hi;if(out&&!s.bad)alarm("wn",s.name+": "+s.val.toFixed(1)+" "+s.u+" fuera de rango ("+s.id+")");s.bad=out;
-  if(s.off>0){s.off--;s.st="off";s.age++;s.q+=1+(Math.random()*3|0);if(!s.off){alarm("ok",s.id+": enlace recuperado, "+s.q+" eventos entregados y verificados");s.ev+=s.q;s.q=0;s.st="ok"}return}
-  s.st="ok";s.age=0;s.ev++;n+=R(.6,1.4)});
- evps=n;const on=S.filter(s=>s.st=="ok").length,inr=S.filter(s=>s.st!="rev"&&!s.bad).length;
- H.v.push(100*inr/S.length+R(-1,1));H.vb.push(R(1.2,2.2)+(S.some(s=>s.bad)?1.5:0));H.kw.push(on*R(38,46));
- for(const k in H)if(H[k].length>60)H[k].shift();
- draw()}
-const sp=(a,c)=>{const mn=Math.min(...a),d=(Math.max(...a)-mn)||1;return'<svg viewBox="0 0 120 40" preserveAspectRatio="none"><polyline style="stroke:'+c+'" points="'+a.map((v,i)=>(i*120/59).toFixed(1)+","+(36-(v-mn)/d*32).toFixed(1)).join(" ")+'"/></svg>'};
-function draw(){
- const on=S.filter(s=>s.st=="ok").length,q=S.reduce((a,s)=>a+s.q,0),al=A.filter(a=>a.sev!="ok"&&!a.ack).length,inr=S.filter(s=>s.st!="rev"&&!s.bad).length,oee=Math.round(100*(inr/S.length)*(on/S.length)*.95);
- const k=(b,l,c)=>'<div class="card k"><b class="'+(c||"")+'">'+b+'</b><span>'+l+'</span></div>';
- $("#kp").innerHTML=k(on+"/"+S.length,"Dispositivos en línea",on<S.length?"wn":"ok")+k(evps.toFixed(1),"Eventos firmados / s")+k(al,"Alarmas activas",al?"er":"ok")+k(oee+"%","OEE (simulado)")+k(forged,"Manipulaciones rechazadas",forged?"er":"")+k(q,"Eventos en cola sin red",q?"wn":"");
- $("#fl").innerHTML=S.map(s=>{const nd=s.st=="rev"||s.st=="off",c=nd?"wn":s.bad?"er":"";return'<div class="st '+c+'"><small>'+s.name+'</small><br><b>'+(nd?"—":s.val.toFixed(1))+'</b> <small>'+(nd?(s.st=="rev"?"revocado":"sin red"):s.u)+'</small></div>'}).join("");
- const T={ok:'<span class="ok">● En línea</span>',off:'<span class="wn">▲ Sin red</span>',rev:'<span class="er">✖ Revocado</span>'};
- $("#tb").innerHTML='<tr><th>Nodo</th><th>Etapa</th><th>Estado</th><th>Último evento</th><th>Eventos</th><th>Firmware</th></tr>'+S.map(s=>'<tr><td>'+s.id+'</td><td>'+s.name+'</td><td>'+T[s.st]+'</td><td>'+(s.st=="rev"?"—":s.age?s.age+" s":"ahora")+'</td><td>'+s.ev+'</td><td>'+s.fw+' ✓</td></tr>').join("");
- $("#al").innerHTML=A.map((a,i)=>'<div class="al"><i class="sev '+a.sev+'"></i><div style="flex:1"><small class="mu">'+pz(a.t.getHours())+":"+pz(a.t.getMinutes())+":"+pz(a.t.getSeconds())+'</small><br>'+a.msg+'</div>'+(a.sev!="ok"&&!a.ack?'<button data-k="'+i+'">Reconocer</button>':"")+'</div>').join("");
- $("#tr").innerHTML=[["Cumplimiento de rango %",H.v,"var(--ok)"],["Vibración mm/s",H.vb,"var(--wn)"],["Consumo kW",H.kw,"var(--ac)"]].map(x=>'<div><small class="mu">'+x[0]+'</small>'+sp(x[1],x[2])+'</div>').join("");
- $("#clk").textContent=new Date().toLocaleTimeString("es-CO")}
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
- if(b.dataset.k!==undefined){A[b.dataset.k].ack=true;return draw()}
- const a=b.dataset.a,live=S.filter(s=>s.st=="ok"),s=live[Math.random()*live.length|0];
- if(a=="rst"){init();return draw()}
- if(a=="upd"){alarm("er","Paquete 1.3.2 sin firma: rechazado");live.forEach(x=>x.fw="1.3.1");alarm("ok","Actualización 1.3.1 firmada: verificada e instalada en "+live.length+" dispositivos")}
- else if(!s)return;
- else if(a=="manip"){forged++;alarm("er",s.id+": evento alterado rechazado (firma inválida)")}
- else if(a=="lost"){s.st="rev";alarm("er",s.id+": dispositivo revocado; su historial se conserva")}
- else if(a=="off"){s.off=10;alarm("wn",s.id+": sin red; los eventos se guardan y firman localmente")}
- draw()});
-$("#pl").onchange=e=>{pl=e.target.value;init();draw()};
-init();tick();setInterval(tick,1000);
+const $=i=>document.getElementById(i),g=$('c').getContext('2d');
+let t=0,o=0,last=0,n=0,al=0,rz=0,q=0,stop=false,offline=false,audio=null,cyc=0;
+const R='#d4001a',D='#2a0d06',W='#fff',S='#c9d1d8',K='#1b1d20',Y='#ffc400';
+function box(a,b,w,h,c,r=4){g.fillStyle=c;g.beginPath();g.roundRect(a,b,w,h,r);g.fill()}
+function text(s,a,b,z=20,c=K){g.fillStyle=c;g.font='800 '+z+'px system-ui';g.textAlign='center';g.fillText(s,a,b)}
+function dot(a,b,r,c){g.fillStyle=c;g.beginPath();g.arc(a,b,r,0,7);g.fill()}
+function log(m,c){const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString()+' · '+m;li.style.borderColor=c||S;$('log').prepend(li);while($('log').children.length>4)$('log').lastChild.remove()}
+function beep(){if(!audio)return;const s=audio.createOscillator(),v=audio.createGain();s.frequency.value=1100;v.gain.setValueAtTime(.07,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);s.connect(v).connect(audio.destination);s.start();s.stop(audio.currentTime+.13)}
+// botella genérica: y = base
+function bot(a,y,full,cap){g.beginPath();g.moveTo(a-6,y-66);g.lineTo(a+6,y-66);g.lineTo(a+6,y-46);g.lineTo(a+13,y-32);g.lineTo(a+13,y);g.lineTo(a-13,y);g.lineTo(a-13,y-32);g.lineTo(a-6,y-46);g.closePath();
+ g.fillStyle=full?D:'#bfe9e4';g.fill();g.strokeStyle=K;g.lineWidth=2;g.stroke();
+ if(cap)box(a-8,y-73,16,8,R,2);if(full){box(a-13,y-24,26,14,W,1);box(a-13,y-13,26,3,R,0)}}
+function crate(a,y,full){if(full)[-28,0,28].forEach(d=>bot(a+d,y-8,1,1));box(a-48,y-32,96,32,R);text('BURBUJA',a,y-10,16,W)}
+function belt(y){box(0,y,720,12,K,0);for(let a=-40;a<740;a+=40)box(a+o%40,y+3,18,6,'#8d969e',1)}
+function station(a,y,l,name){box(a-85,y-150,170,150,stop?'#f3c2c8':W,8);dot(a-100+28,y-164,13,R);text(l,a-72,y-158,17,W);text(name,a+14,y-158,17);dot(a+72,y-136,7,stop?R:'#1faa59')}
+function lens(a,y){const x=a+Math.sin(t/25)*55;g.strokeStyle=K;g.lineWidth=6;g.beginPath();g.arc(x,y,24,0,7);g.moveTo(x+17,y+17);g.lineTo(x+36,y+36);g.stroke();dot(x,y,21,'rgba(0,200,255,.25)')}
+function row(step,fn,dir=1){const m=((o*dir)%step+step)%step;for(let a=m-step;a<720+step;a+=step)fn(a)}
+function person(a,y){const alert=stop||offline,m=Math.sin(t/20)*4;
+ box(a-18,y-52,13,52,'#24344d');box(a+5,y-52,13,52,'#24344d');box(a-24,y-108,48,60,'#ff8a00',10);box(a-24,y-82,48,8,'#fff6c9',0);
+ g.strokeStyle='#ff8a00';g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(a-20,y-98);g.lineTo(a-40,alert?y-140:y-66);g.moveTo(a+20,y-98);g.lineTo(a+42,y-74+m);g.stroke();g.lineCap='butt';
+ dot(a,y-126,17,'#c98d65');dot(a-6,y-127,2,K);dot(a+6,y-127,2,K);box(a-21,y-150,42,17,Y,9);box(a-25,y-137,50,5,Y,2);box(a+34,y-90+m,34,26,K,4);box(a+38,y-86+m,26,18,alert?R:'#35d07f',2);
+ box(a-75,y-190,150,30,W,12);text(stop?'¡Reviso y reanudo!':offline?'Sin red, anoto':'Turno en orden',a,y-169,16)}
+function plant(){
+ const sky=g.createLinearGradient(0,0,0,200);sky.addColorStop(0,'#4ea3e0');sky.addColorStop(1,'#cfe9fb');box(0,0,720,210,sky,0);
+ box(0,190,720,40,'#5d8a45',0);box(0,212,720,18,'#6b7178',0);
+ box(20,110,290,90,'#eef1f3');box(20,100,290,14,'#3a3f45');for(let a=35;a<300;a+=30){box(a,128,16,18,'#3d6f9e');box(a,164,16,18,'#3d6f9e')}
+ box(320,130,120,70,'#aab2b9');[470,560].forEach(a=>{box(a,80,70,122,R,14);text('BURBUJA',a+35,145,13,W)});
+ [650,685].forEach(a=>{box(a,40,18,162,'#8d969e');for(let i=0;i<4;i++){const p=(t/2+i*25)%100;dot(a+9+p/4,40-p/3,6+p/12,'rgba(255,255,255,'+(.7-p/150)+')')}});
+ text('PLANTA BURBUJA ANDINA · DEMO',250,45,26,W)}
+function draw(now){
+ const dt=Math.min(40,now-last)/16.7;last=now;
+ if(!stop){t+=dt;o+=1.6*dt;const c=Math.floor(o/90);if(c!==cyc){cyc=c;n++;beep();if(offline)q++;if(n%23==0){rz++;log('Inspección: botella descartada (simulado).',Y)}}}
+ box(0,0,720,1420,'#d7dade',0);plant();
+ let y=430;
+ station(120,y,'A','Despaletizado');station(360,y,'B','Desencajonado');station(600,y,'C','Pre-lavado');
+ box(80,y-130,10,60,'#8d969e');g.strokeStyle='#8d969e';g.lineWidth=10;g.beginPath();g.moveTo(85,y-130);g.lineTo(130+Math.sin(t/20)*30,y-95);g.stroke();
+ row(180,a=>{if(a<300){[-28,0,28].forEach(d=>bot(a+d,y-10,0,0));box(a-48,y-32,96,32,'#e9c46a')}else[-28,0,28].forEach(d=>bot(a+d,y,0,0))});
+ box(355,y-150,8,25+Math.abs(Math.sin(t/18))*40,'#8d969e');lens(600,y-40);belt(y);
+ y=670;
+ ['D Lavado','E Post-lavado','F Llenado','G Post-llenado'].forEach((s,i)=>station(90+i*180,y,s[0],s.slice(2)));
+ box(420,y-200,60,45,D,10);box(446,y-156,8,40+(stop?0:Math.abs(Math.sin(t/8))*26),D,0);
+ row(60,a=>bot(a,y,a>450,a>480));
+ for(let i=0;i<24;i++)dot(40+(i*13)%110,y-118+(i*7+t*3)%95,3,'#1e90d6');box(65,y-135,50,12,'#8d969e');
+ lens(270,y-35);lens(630,y-35);belt(y);
+ y=900;
+ station(560,y,'H','Codificado');station(220,y,'I','Encajonado');
+ row(70,a=>{if(a>360){bot(a,y,1,1);if(a<560)box(a-11,y-52,22,9,Y,1)}},-1);
+ row(120,a=>{if(a<=340)crate(a,y,a<220)},-1);
+ person(390,y);box(280,y-135,8,45+Math.abs(Math.sin(t/15))*40,'#8d969e');belt(y);
+ y=1140;text('J · Paletizado y despacho',360,y-190,24);
+ for(let r=0;r<3;r++)for(let c=0;c<2;c++)crate(70+c*104,y-r*44,1);
+ const x=230+((t*2)%900);box(x,y-130,270,115,R,10);box(x+275,y-95,90,80,R,18);box(x+295,y-83,45,30,'#bfe3f5');
+ text('Burbuja Andina',x+135,y-62,30,W);[55,210,320].forEach(d=>{dot(x+d,y-8,24,K);dot(x+d,y-8,9,S)});
+ box(0,y+16,720,40,'#6b7178',0);for(let a=0;a<720;a+=80)box(a,y+34,40,5,W,0);
+ text('ChronoOS: un nodo por etapa (simulado)',360,1240,22);
+ ['Despaletizado','Desencajonado','Lavado','Llenado','Inspección','Codificado','Paletizado','Despacho'].forEach((s,i)=>{const a=100+(i%4)*173,b=1270+Math.floor(i/4)*60;box(a-78,b,156,46,K,10);dot(a-60,b+23,7,stop?R:offline?Y:'#35d07f');text(s,a+10,b+30,17,W)});
+ if(stop){box(90,520,540,90,R,16);text('LÍNEA DETENIDA',360,578,40,W)}
+ if(offline)text('SIN RED: eventos en cola',360,258,24,R);
+ $('n').textContent=n;$('al').textContent=al;$('rz').textContent=rz;$('q').textContent=q;requestAnimationFrame(draw)}
+$('atk').onclick=()=>{if(stop)return;stop=true;al++;rz++;log('Evento alterado rechazado. Línea detenida en la simulación.',R)};
+$('net').onclick=()=>{offline=!offline;$('net').textContent=offline?'Restaurar la red':'Cortar la red';if(!offline){log(q+' eventos en cola enviados (simulado).','#35d07f');q=0}else log('Sin red. La línea sigue y guarda eventos.',Y)};
+$('run').onclick=()=>{if(!stop)return;stop=false;al=0;log('Operador reanudó la línea.','#35d07f')};
+$('snd').onclick=()=>{audio=audio?(audio.close(),null):new AudioContext();$('snd').textContent='Sonido: '+(audio?'sí':'no')};
+$('rev').onclick=()=>{al++;log('Equipo perdido: identidad revocada (simulado).',R)};
+$('upd').onclick=()=>log('Actualización con firma válida aceptada (simulado).','#35d07f');
+log('Demostración iniciada con datos simulados.');requestAnimationFrame(draw);
 </script></body></html>
