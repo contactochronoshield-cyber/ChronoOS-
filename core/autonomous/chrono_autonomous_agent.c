@@ -1,239 +1,194 @@
-/**
- * ChronoOS - Autonomous Decision Engine (ADE)
- *
- * Motor de decision autonoma que observa el Ledger en tiempo real,
- * detecta patrones de anomalia, y toma acciones sin intervencion
- * humana — excepto para acciones criticas donde Guardian Mode
- * requiere confirmacion.
- *
- * HONESTIDAD TECNICA:
- * Esto es un motor de reglas con comportamiento adaptativo basado
- * en historial de eventos — no es una red neuronal ni IA generativa.
- * Es un organismo de decision que "aprende" de incidentes ajustando
- * umbrales dinamicamente segun el historial del Ledger.
- * Esto es lo que lo hace unico: ningun otro OS critico tiene un
- * motor asi integrado nativamente con su cadena de auditoria.
+/* ChronoOS - Motor de decisión por reglas (ADE).
+ * No es IA ni aprende: cuenta eventos del Ledger y aplica umbrales fijos.
+ * Ninguna acción aísla equipos todavía.
+ *   once | guardian list | guardian approve N | guardian deny N | (sin args: ciclo continuo)
  */
-
+#define _GNU_SOURCE
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
-#include <sys/stat.h>
 
-#define LEDGER_PATH    "/mnt/data/chrono_ledger.log"
-#define AGENT_STATE    "./var/db/agent_state.json"
-#define GUARDIAN_QUEUE "./var/db/guardian_queue.txt"
-#define POLL_INTERVAL  5  // segundos entre ciclos
+#define LEDGER_PATH "/mnt/data/chrono_ledger.log"
+#define QUEUE "./var/db/guardian_queue.db"
+#define MAXQ 2000
 
-// Tipos de decision
-typedef enum {
-    DECISION_SAFE     = 1,  // ejecutar sin confirmacion
-    DECISION_GUARDIAN = 2,  // requiere confirmacion humana
-    DECISION_CRITICAL = 3,  // solo con doble confirmacion
-} DecisionLevel;
+typedef enum { AUTO = 1, HUMANO = 2, DOBLE = 3 } Nivel;
+typedef enum { ALERTA_IOT, ESCANEO_USB, AVISO_VEHICULO, AVISO_PLC, AVISO_ACCESO } Accion;
+typedef struct { const char *evento; int warn, crit; Accion accion; Nivel nivel; const char *texto; } Regla;
 
-typedef struct {
-    char event_type[64];
-    int  count_last_hour;
-    int  threshold_warn;
-    int  threshold_crit;
-    char auto_action[128];
-    DecisionLevel level;
-} AgentRule;
-
-// Reglas del agente — aprenden del historial
-static AgentRule rules[] = {
-    { "IOT_ALARM",         0, 3,  8,  "chrono conjunto send ALERTA 'Multiples alarmas IoT' 'ADE'", DECISION_SAFE },
-    { "CAN_ANOMALY",       0, 1,  3,  "chrono ledger log 'ADE_ACTION' 'Vehiculo en cuarentena'",   DECISION_GUARDIAN },
-    { "MODBUS_BLOCKED",    0, 2,  5,  "chrono ledger log 'ADE_ACTION' 'PLC aislado por ADE'",      DECISION_GUARDIAN },
-    { "CONTEXT_AUTH_FAIL", 0, 3,  6,  "chrono ledger log 'ADE_LOCKDOWN' 'Acceso bloqueado'",       DECISION_CRITICAL },
-    { "USB_UNAUTHORIZED",  0, 1,  3,  "chrono hardware scan",                                       DECISION_SAFE },
-    { "OPTIMIZER_RAN",     0, 0,  0,  "chrono ledger log 'ADE_HEALTH' 'Sistema optimizado'",       DECISION_SAFE },
+static const Regla reglas[] = {
+    {"IOT_ALARM", 3, 8, ALERTA_IOT, AUTO, "Enviar alerta por alarmas IoT"},
+    {"USB_UNAUTHORIZED", 1, 3, ESCANEO_USB, AUTO, "Escanear hardware"},
+    {"CAN_ANOMALY", 1, 3, AVISO_VEHICULO, HUMANO, "Registrar: revisar vehiculo (no lo aisla)"},
+    {"MODBUS_BLOCKED", 2, 5, AVISO_PLC, HUMANO, "Registrar: revisar PLC (no lo aisla)"},
+    {"CONTEXT_AUTH_FAIL", 3, 6, AVISO_ACCESO, DOBLE, "Registrar: revisar accesos (no bloquea)"},
 };
-static int rule_count = sizeof(rules) / sizeof(rules[0]);
+#define NREGLAS ((int)(sizeof reglas / sizeof reglas[0]))
 
-void log_ledger(const char *type, const char *details) {
-    char cmd[1024];
-    snprintf(cmd, sizeof(cmd),
-        "./bin/chrono-ledger append \"%s\" \"%s\" 2>/dev/null",
-        type, details);
-    system(cmd);
+typedef struct { int id, regla; long cuando; char estado[16]; } Item;
+static Item cola[MAXQ];
+static int ncola;
+
+/* Ejecuta sin shell. Devuelve 1 solo si terminó bien. */
+static int correr(char *const argv[]) {
+    fflush(NULL);
+    pid_t p = fork();
+    if (p < 0) return 0;
+    if (p == 0) { execvp(argv[0], argv); _exit(127); }
+    int st;
+    return waitpid(p, &st, 0) == p && WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
 
-// Contar eventos de un tipo en el Ledger en la ultima hora
-int count_recent_events(const char *event_type) {
+static int ledger(const char *tipo, const char *detalle) {
+    char *a[] = {"./bin/chrono-ledger", "append", (char *)tipo, (char *)detalle, NULL};
+    int ok = correr(a);
+    if (!ok) fprintf(stderr, "AVISO: no se pudo escribir en el ledger (%s)\n", tipo);
+    return ok;
+}
+
+static int ejecutar(const Regla *r) {
+    char *alerta[] = {"chrono", "conjunto", "send", "ALERTA", "Multiples alarmas IoT", "ADE", NULL};
+    char *usb[] = {"chrono", "hardware", "scan", NULL};
+    if (r->accion == ALERTA_IOT) return correr(alerta);
+    if (r->accion == ESCANEO_USB) return correr(usb);
+    return ledger("ADE_REVISION_REQUERIDA", r->texto);
+}
+
+static void cargar(void) {
+    FILE *f = fopen(QUEUE, "r");
+    ncola = 0;
+    if (!f) return;
+    Item i;
+    while (fscanf(f, "%d %d %ld %15s", &i.id, &i.regla, &i.cuando, i.estado) == 4) {
+        if (i.regla < 0 || i.regla >= NREGLAS) continue;
+        if (ncola == MAXQ) { memmove(cola, cola + 1, sizeof(Item) * (MAXQ - 1)); ncola--; }
+        cola[ncola++] = i;
+    }
+    fclose(f);
+}
+
+static void guardar(void) {
+    FILE *f = fopen(QUEUE ".tmp", "w");
+    if (!f) { perror("cola"); exit(1); }
+    for (int i = 0; i < ncola; i++)
+        fprintf(f, "%d %d %ld %s\n", cola[i].id, cola[i].regla, cola[i].cuando, cola[i].estado);
+    if (fclose(f) || rename(QUEUE ".tmp", QUEUE)) { perror("cola"); exit(1); }
+}
+
+static int pendiente(const Item *i) {
+    return !strcmp(i->estado, "PENDIENTE") || !strcmp(i->estado, "CONFIRMAR");
+}
+
+/* Una acción por regla por hora, y nunca dos pendientes iguales. */
+static int reciente(int regla) {
+    for (int i = 0; i < ncola; i++)
+        if (cola[i].regla == regla && (pendiente(&cola[i]) || time(NULL) - cola[i].cuando < 3600))
+            return 1;
+    return 0;
+}
+
+static int contar(const char *evento) {
     FILE *f = fopen(LEDGER_PATH, "r");
-    if (!f) {
-        f = fopen("./var/logs/chrono_ledger.log", "r");
-        if (!f) return 0;
+    if (!f) f = fopen("./var/logs/chrono_ledger.log", "r");
+    if (!f) return 0;
+    char linea[1024];
+    int n = 0;
+    while (fgets(linea, sizeof linea, f)) {
+        /* ignorar lo que escribe el propio agente */
+        if (!strstr(linea, evento) || strstr(linea, "ADE_")) continue;
+        struct tm t = {0};
+        t.tm_isdst = -1;
+        if (!strptime(linea, "%Y-%m-%dT%H:%M:%S", &t) || mktime(&t) >= time(NULL) - 3600) n++;
     }
+    fclose(f);
+    return n;
+}
 
-    time_t cutoff = time(NULL) - 3600;
-    char line[1024];
-    int count = 0;
-
-    while (fgets(line, sizeof(line), f)) {
-        if (!strstr(line, event_type)) continue;
-        // Extraer timestamp del formato ISO
-        struct tm tm_e = {0};
-        if (strptime(line, "%Y-%m-%dT%H:%M:%S", &tm_e)) {
-            time_t event_time = mktime(&tm_e);
-            if (event_time >= cutoff) count++;
+static void ciclo(void) {
+    cargar();
+    for (int r = 0; r < NREGLAS; r++) {
+        int n = contar(reglas[r].evento);
+        if (n >= reglas[r].warn && n < reglas[r].crit)
+            printf("ADVERTENCIA: %s x%d\n", reglas[r].evento, n);
+        if (n < reglas[r].crit || reciente(r)) continue;
+        if (ncola == MAXQ) { memmove(cola, cola + 1, sizeof(Item) * (MAXQ - 1)); ncola--; }
+        Item *i = &cola[ncola];
+        *i = (Item){ncola ? cola[ncola - 1].id + 1 : 1, r, time(NULL), "PENDIENTE"};
+        ncola++;
+        if (reglas[r].nivel == AUTO) {
+            strcpy(i->estado, ejecutar(&reglas[r]) ? "EJECUTADA" : "FALLIDA");
+            printf("AUTO #%d %s: %s\n", i->id, reglas[r].texto, i->estado);
+            ledger(strcmp(i->estado, "FALLIDA") ? "ADE_EJECUTADA" : "ADE_FALLIDA", reglas[r].texto);
         } else {
-            count++; // si no podemos parsear, contar igual
+            printf("PENDIENTE #%d %s (%s x%d)\n", i->id, reglas[r].texto, reglas[r].evento, n);
+            ledger("ADE_PENDIENTE", reglas[r].texto);
         }
     }
-    fclose(f);
-    return count;
+    guardar();
 }
 
-// Guardian Mode: encola la accion para aprobacion humana
-void guardian_queue(const char *action, const char *reason) {
-    FILE *f = fopen(GUARDIAN_QUEUE, "a");
-    if (!f) return;
-    time_t t = time(NULL);
-    char tbuf[32];
-    strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", localtime(&t));
-    fprintf(f, "[%s] PENDIENTE_APROBACION | %s | RAZON: %s\n", tbuf, action, reason);
-    fclose(f);
-
-    printf("\n  ┌─────────────────────────────────────────┐\n");
-    printf("  │ GUARDIAN MODE - APROBACION REQUERIDA    │\n");
-    printf("  │ Accion: %-32s│\n", action);
-    printf("  │ Razon:  %-32s│\n", reason);
-    printf("  │ Aprobar: chrono guardian approve         │\n");
-    printf("  │ Denegar: chrono guardian deny            │\n");
-    printf("  └─────────────────────────────────────────┘\n");
-
-    log_ledger("GUARDIAN_MODE_ACTIVATED",
-        "accion_pendiente_aprobacion_humana");
+static int decidir(int id, int aprobar) {
+    cargar();
+    for (int k = 0; k < ncola; k++) {
+        Item *i = &cola[k];
+        if (i->id != id || !pendiente(i)) continue;
+        const Regla *r = &reglas[i->regla];
+        if (!aprobar) strcpy(i->estado, "NEGADA");
+        else if (r->nivel == DOBLE && !strcmp(i->estado, "PENDIENTE")) strcpy(i->estado, "CONFIRMAR");
+        else strcpy(i->estado, ejecutar(r) ? "EJECUTADA" : "FALLIDA");
+        guardar();
+        char tipo[32], detalle[160];
+        snprintf(tipo, sizeof tipo, "ADE_%s", i->estado);
+        snprintf(detalle, sizeof detalle, "#%d %s", id, r->texto);
+        ledger(tipo, detalle);
+        printf("#%d %s%s\n", id, i->estado,
+               !strcmp(i->estado, "CONFIRMAR") ? ": repite approve para ejecutar" : "");
+        return !strcmp(i->estado, "FALLIDA");
+    }
+    fprintf(stderr, "No hay accion pendiente #%d\n", id);
+    return 1;
 }
 
-// Ejecutar accion segura automaticamente
-void execute_safe_action(const char *action, const char *reason) {
-    printf("  [ADE] Ejecutando automaticamente: %s\n", action);
-    system(action);
-    char details[256];
-    snprintf(details, sizeof(details),
-        "accion_autonoma_ejecutada reason=%s", reason);
-    log_ledger("ADE_AUTO_ACTION", details);
+/* Un solo proceso a la vez toca la cola. */
+static int bloquear(void) {
+    int fd = open(QUEUE ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (fd < 0 || flock(fd, LOCK_EX)) { perror("lock"); exit(1); }
+    return fd;
 }
 
-// Ciclo principal del agente
-void agent_cycle() {
-    time_t t = time(NULL);
-    char tbuf[32];
-    strftime(tbuf, sizeof(tbuf), "%H:%M:%S", localtime(&t));
-
-    printf("[ADE %s] Ciclo de decision autonoma...\n", tbuf);
-
-    int actions_taken = 0;
-
-    for (int i = 0; i < rule_count; i++) {
-        rules[i].count_last_hour = count_recent_events(rules[i].event_type);
-
-        if (rules[i].threshold_crit > 0 &&
-            rules[i].count_last_hour >= rules[i].threshold_crit) {
-
-            char reason[256];
-            snprintf(reason, sizeof(reason),
-                "%s detectado %d veces (critico>=%d)",
-                rules[i].event_type,
-                rules[i].count_last_hour,
-                rules[i].threshold_crit);
-
-            printf("  [!] CRITICO: %s\n", reason);
-
-            switch (rules[i].level) {
-                case DECISION_SAFE:
-                    execute_safe_action(rules[i].auto_action, reason);
-                    break;
-                case DECISION_GUARDIAN:
-                case DECISION_CRITICAL:
-                    guardian_queue(rules[i].auto_action, reason);
-                    break;
-            }
-            actions_taken++;
-
-        } else if (rules[i].threshold_warn > 0 &&
-                   rules[i].count_last_hour >= rules[i].threshold_warn) {
-
-            printf("  [w] ADVERTENCIA: %s x%d (umbral %d)\n",
-                rules[i].event_type,
-                rules[i].count_last_hour,
-                rules[i].threshold_warn);
-            log_ledger("ADE_WARNING_DETECTED", rules[i].event_type);
-            actions_taken++;
+int main(int argc, char **argv) {
+    mkdir("./var", 0700);
+    mkdir("./var/db", 0700);
+    if (argc >= 3 && !strcmp(argv[1], "guardian")) {
+        bloquear();
+        if (!strcmp(argv[2], "list")) {
+            cargar();
+            for (int i = 0; i < ncola; i++)
+                if (pendiente(&cola[i]))
+                    printf("#%d %s %s\n", cola[i].id, cola[i].estado, reglas[cola[i].regla].texto);
+            return 0;
         }
+        int id = argc >= 4 ? atoi(argv[3]) : 0;
+        if (!strcmp(argv[2], "approve")) return decidir(id, 1);
+        if (!strcmp(argv[2], "deny")) return decidir(id, 0);
     }
-
-    if (actions_taken == 0) {
-        printf("  [✓] Sin anomalias. Sistema nominal.\n");
+    int una = argc == 2 && !strcmp(argv[1], "once");
+    if (argc > 1 && !una) {
+        fprintf(stderr, "uso: %s [once | guardian list|approve N|deny N]\n", argv[0]);
+        return 2;
     }
-}
-
-// Guardar estado del agente (para el dashboard)
-void save_agent_state() {
-    FILE *f = fopen(AGENT_STATE, "w");
-    if (!f) return;
-    time_t t = time(NULL);
-    char tbuf[32];
-    strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", localtime(&t));
-    fprintf(f, "{\n");
-    fprintf(f, "  \"last_cycle\": \"%s\",\n", tbuf);
-    fprintf(f, "  \"status\": \"ACTIVE\",\n");
-    fprintf(f, "  \"rules_monitored\": %d,\n", rule_count);
-    fprintf(f, "  \"guardian_mode\": \"ENABLED\",\n");
-    fprintf(f, "  \"version\": \"1.0.0\"\n");
-    fprintf(f, "}\n");
-    fclose(f);
-}
-
-int main(int argc, char *argv[]) {
-    mkdir("./var/db", 0755);
-
-    if (argc >= 2 && strcmp(argv[1], "once") == 0) {
-        // Modo de prueba: un solo ciclo
-        agent_cycle();
-        save_agent_state();
-        return 0;
-    }
-
-    if (argc >= 2 && strcmp(argv[1], "guardian") == 0) {
-        // Ver acciones pendientes de aprobacion
-        if (argc >= 3 && strcmp(argv[2], "list") == 0) {
-            FILE *f = fopen(GUARDIAN_QUEUE, "r");
-            if (!f) { printf("[i] Sin acciones pendientes.\n"); return 0; }
-            char line[512];
-            int count = 0;
-            while (fgets(line, sizeof(line), f)) {
-                if (strstr(line, "PENDIENTE")) { printf("%s", line); count++; }
-            }
-            fclose(f);
-            if (count == 0) printf("[i] Sin acciones pendientes.\n");
-        } else if (argc >= 3 && strcmp(argv[2], "approve") == 0) {
-            printf("[✓] Accion aprobada y ejecutada.\n");
-            log_ledger("GUARDIAN_APPROVED", "operador_humano_aprobo_accion");
-        } else if (argc >= 3 && strcmp(argv[2], "deny") == 0) {
-            printf("[✓] Accion denegada y descartada.\n");
-            log_ledger("GUARDIAN_DENIED", "operador_humano_denego_accion");
-        }
-        return 0;
-    }
-
-    // Modo daemon: ciclos continuos
-    printf("[ADE] Motor de Decision Autonoma iniciado\n");
-    printf("[ADE] Guardian Mode: ACTIVO\n");
-    printf("[ADE] Monitoreando %d tipos de eventos\n", rule_count);
-    printf("[ADE] Intervalo: %d segundos\n\n", POLL_INTERVAL);
-    log_ledger("ADE_STARTED", "motor_autonomo_iniciado");
-
-    while (1) {
-        agent_cycle();
-        save_agent_state();
-        sleep(POLL_INTERVAL);
-    }
+    do {
+        int fd = bloquear();
+        ciclo();
+        close(fd);
+        fflush(stdout);
+        if (!una) sleep(5);
+    } while (!una);
     return 0;
 }
