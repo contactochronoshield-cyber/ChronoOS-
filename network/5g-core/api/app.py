@@ -21,7 +21,6 @@ DB_PATH = Path(os.getenv(
     str(ROOT / "var" / "chrono-5g" / "core.sqlite3")
 ))
 LEDGER_PATH = ROOT / "bin" / "chrono-ledger"
-LEDGER_ONCE_PATH = ROOT / "bin" / "chrono-ledger-append-once"
 
 app = FastAPI(
     title="Chrono 5G Core",
@@ -109,7 +108,7 @@ def deliver_audit(limit: int = 20) -> int:
     if os.getenv("CHRONO_LEDGER_ENABLED") != "1":
         return 0
 
-    if not LEDGER_ONCE_PATH.is_file():
+    if not LEDGER_PATH.is_file():
         return 0
 
     delivered = 0
@@ -127,10 +126,9 @@ def deliver_audit(limit: int = 20) -> int:
         try:
             result = subprocess.run(
                 [
-                    str(LEDGER_ONCE_PATH),
-                    "append-once",
+                    str(LEDGER_PATH),
+                    "append",
                     row["event_type"],
-                    str(row["id"]),
                     row["details"],
                 ],
                 cwd=str(ROOT),
