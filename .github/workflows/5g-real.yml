@@ -1,0 +1,27 @@
+name: 5g-real
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/5g-real.yml', 'network/5g-core/deploy_chrono_5g.sh']
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Modulo SCTP
+        run: sudo modprobe sctp || (sudo apt-get update && sudo apt-get install -y linux-modules-extra-$(uname -r) && sudo modprobe sctp)
+      - run: sudo bash network/5g-core/deploy_chrono_5g.sh install
+      - run: sudo bash network/5g-core/deploy_chrono_5g.sh lab
+      - name: Telefono simulado
+        run: |
+          U=/opt/chrono/UERANSIM
+          sudo $U/build/nr-gnb -c $U/config/open5gs-gnb.yaml > gnb.log 2>&1 &
+          sleep 10
+          sudo $U/build/nr-ue -c $U/config/open5gs-ue.yaml > ue.log 2>&1 &
+          sleep 25
+          cat gnb.log ue.log
+          grep -q "PDU Session establishment is successful" ue.log
+          ip addr show uesimtun0
+      - if: failure()
+        run: sudo tail -n 40 /var/log/open5gs/amf.log /var/log/open5gs/smf.log
